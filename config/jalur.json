@@ -1,0 +1,8 @@
+{
+  "_catatan": "Lokasi data besar (diabaikan oleh .gitignore). Ubah bila foldermu berada di luar repositori. Data kecil (UHSLC) ada di data/uhslc.",
+  "tpxo_subset": "tpxo_subset/tpxo10_malaka_subset9.nc",
+  "batnas": "Batnas",
+  "sla": "data_unduh/sla_duacs_my_2007-2012.nc",
+  "sst": "data_unduh/sst_ostia_rep_2007-2012.nc",
+  "era5": "data_unduh/era5"
+}

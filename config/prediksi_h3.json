@@ -1,0 +1,75 @@
+{
+  "_catatan": "Prediksi dari proposal H3. 'asumsi': true = input asumsi [A]. Nilai hasil & status dihitung oleh scripts/22_klaim.py.",
+  "baris": [
+    {
+      "kunci": "L_km",
+      "besaran": "Panjang selat L (km)",
+      "prediksi": "~800",
+      "asumsi": true,
+      "sumber_H3": "Proposal H3 [A] (estimasi peta)"
+    },
+    {
+      "kunci": "H_m",
+      "besaran": "Kedalaman rata-rata sumbu H (m)",
+      "prediksi": "30-50",
+      "asumsi": true,
+      "sumber_H3": "Proposal H3 [A] (batimetri umum)"
+    },
+    {
+      "kunci": "c_ms",
+      "besaran": "Cepat rambat sqrt(gH) (m/s)",
+      "prediksi": "17-22",
+      "asumsi": false,
+      "sumber_H3": "Turunan H3 dari sqrt(gH)"
+    },
+    {
+      "kunci": "lambda_km",
+      "besaran": "Panjang gelombang M2 (km)",
+      "prediksi": "767-990",
+      "asumsi": false,
+      "sumber_H3": "Turunan H3 dari c*T_M2"
+    },
+    {
+      "kunci": "L_lambda",
+      "besaran": "L / lambda",
+      "prediksi": "0.81-1.04",
+      "asumsi": false,
+      "sumber_H3": "Turunan H3 dari L/lambda"
+    },
+    {
+      "kunci": "fase_total",
+      "besaran": "Total beda fase M2 sepanjang selat (deg)",
+      "prediksi": "291-375",
+      "asumsi": false,
+      "sumber_H3": "Turunan H3 dari 360*L/lambda"
+    },
+    {
+      "kunci": "amp_m2",
+      "besaran": "Amplitudo M2 (m)",
+      "prediksi": "~1.0",
+      "asumsi": true,
+      "sumber_H3": "Proposal H3 [A] (kanal seragam)"
+    },
+    {
+      "kunci": "r",
+      "besaran": "Rasio gelombang pantul r = |eta-|/|eta+|",
+      "prediksi": "< 0.5",
+      "asumsi": true,
+      "sumber_H3": "Asumsi pelengkap H3 [A] (progresif dominan)"
+    },
+    {
+      "kunci": "dphi",
+      "besaran": "Beda fase elevasi-arus (deg)",
+      "prediksi": "0-30",
+      "asumsi": true,
+      "sumber_H3": "Asumsi pelengkap H3 [A] (progresif dominan)"
+    },
+    {
+      "kunci": "H4",
+      "besaran": "Dumai di zona gelombang berdiri (H4)",
+      "prediksi": "ya",
+      "asumsi": false,
+      "sumber_H3": "Hipotesis H4 proposal (Yanagi)"
+    }
+  ]
+}

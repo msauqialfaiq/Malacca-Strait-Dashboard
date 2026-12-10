@@ -1560,6 +1560,8 @@ td.n {
 #v-metode table td {
   padding: 9px 11px;
   font-size: 12.5px;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .tbl table tr:last-child td,
@@ -2499,4 +2501,27 @@ td.n {
   .outs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* ====================================================================== KaTeX equations */
+.katex {
+  font-size: 1.05em;
+}
+
+.katex-display {
+  margin: 0.6em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.out .l .katex {
+  font-size: 1em;
+}
+
+.eqBox {
+  background: var(--sheet-2);
+  border: 1px solid var(--seam);
+  border-radius: 8px;
+  padding: 8px 14px;
+  margin: 10px 0;
 }
