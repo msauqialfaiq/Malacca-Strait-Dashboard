@@ -899,13 +899,74 @@ input[type="checkbox"] {
 .mapTitle,
 .mapbar,
 .mapTimeline,
-.status {
+.status,
+.mapLegend {
   color: var(--hud-ink);
   background: var(--hud-bg);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--hud-seam);
   box-shadow: var(--hud-shadow);
+}
+
+.mapLegend {
+  padding: 8px 11px;
+  border-radius: var(--r-sm);
+  min-width: 210px;
+  max-width: 280px;
+  pointer-events: auto;
+}
+
+.mapLegendTitle {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--hud-ink);
+  margin-bottom: 5px;
+}
+
+.mapLegend .lg {
+  margin-top: 0;
+}
+
+.mapLegend .lg canvas {
+  height: 8px;
+  border-color: var(--hud-seam);
+}
+
+.mapLegend .lg .ticks {
+  color: var(--hud-muted);
+  font-size: 10.5px;
+}
+
+.mapLegend .lg .cls {
+  color: var(--hud-ink);
+  font-size: 11px;
+}
+
+.gratLabel {
+  background: transparent;
+  border: 0;
+  pointer-events: none;
+}
+
+.gratLabel span {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: rgba(242, 242, 242, 0.85);
+  background: rgba(13, 13, 13, 0.58);
+  padding: 1px 5px;
+  border-radius: 3px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.lightBase .gratLabel span {
+  color: rgba(13, 13, 13, 0.82);
+  background: rgba(255, 255, 255, 0.78);
 }
 
 .mapTitle {
@@ -1487,6 +1548,20 @@ td.n {
   white-space: nowrap;
 }
 
+#pv td.n,
+#v-metode table td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+#pv table th,
+#pv table td,
+#v-metode table th,
+#v-metode table td {
+  padding: 9px 11px;
+  font-size: 12.5px;
+}
+
 .tbl table tr:last-child td,
 .tbl table tr:last-child th[scope="row"] {
   border-bottom: 0;
@@ -1844,7 +1919,7 @@ td.n {
 
 .evid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
   gap: 14px;
   background: transparent;
   border: 0;
@@ -1852,11 +1927,38 @@ td.n {
 }
 
 .ev {
+  display: flex;
+  flex-direction: column;
   padding: 18px 20px;
   background: #ffffff;
   border: 1px solid var(--seam);
   border-radius: 10px;
   box-shadow: var(--sh-xs);
+}
+
+.evActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 12px;
+}
+
+.h3Trace {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.lagToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
 }
 
 .ev .t {
@@ -2355,6 +2457,9 @@ td.n {
     padding: 7px 10px;
   }
   .status {
+    display: none;
+  }
+  .mapLegend {
     display: none;
   }
   .mapbar {

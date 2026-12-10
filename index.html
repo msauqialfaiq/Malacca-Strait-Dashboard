@@ -68,6 +68,7 @@
       <label class="chk"><input type="checkbox" id="tgFront"> Front Simpson–Hunter (S = <span id="sthTxt">2,7</span>)</label>
       <label class="chk"><input type="checkbox" id="tgAxis"> Sumbu selat</label>
       <label class="chk"><input type="checkbox" id="tgSt" checked> Stasiun pasut</label>
+      <label class="chk"><input type="checkbox" id="tgGrat" checked> Garis bujur–lintang</label>
       <label class="fieldLabel" for="sth">Ambang front S</label>
       <input type="range" id="sth" min="1.5" max="3.5" step="0.1" value="2.7">
     </details>
@@ -78,6 +79,7 @@
       <div class="mapHudLeft">
         <div class="mapTitle"><span class="regionLabel">Selat Malaka · Cakupan Data</span><h1 id="mapLayerTitle">Atlas Laut</h1></div>
         <div class="status" id="status">Klik peta untuk memeriksa sebuah lokasi</div>
+        <div class="mapLegend" id="mapLegend" aria-label="Legenda peta" hidden></div>
       </div>
       <div class="mapbar" aria-label="Kontrol peta">
         <button class="btn pan on" id="bCtl" type="button" aria-controls="ctlPanel" aria-pressed="true">Layer</button>
@@ -172,18 +174,35 @@
     </div>
     <div class="tabs">
       <button class="on" data-p="tHarm">Konstanta harmonik</button><button data-p="tVal">Validasi TPXO</button>
+      <button data-p="tSpec">Spektrum</button>
       <button data-p="tSeri">Mentah, terfilter, residu</button><button data-p="tLag">Lag-korelasi</button><button data-p="tMus">Muka laut musiman</button><button data-p="tEra">Residu vs angin &amp; tekanan</button>
     </div>
     <div class="pane on" id="tHarm"><div id="harm" class="plot"></div><div class="tbl" id="qcTable"></div>
       <p class="src">Sumber: data/stasiun/harmonik.csv, stasiun.csv. Garis titik = Formzahl F = (K1+O1)/(M2+S2).</p></div>
     <div class="pane" id="tVal"><div id="valid" class="plot"></div>
       <p class="src">Sumber: data/stasiun/banding_tpxo.csv (TPXO10 di sel laut terdekat).</p></div>
+    <div class="pane" id="tSpec">
+      <div class="ctrl">
+        <label>Stasiun <select id="specSt"></select></label>
+        <label class="chk" style="flex-direction:row;align-items:center;min-width:auto;padding-bottom:6px"><input type="checkbox" id="specAll"> Bandingkan semua stasiun</label>
+      </div>
+      <div id="specPlot" class="plot" style="min-height:420px"></div>
+      <p class="src">Sumber: data/stasiun/spektrum.csv (Welch PSD jendela Hann dari data UHSLC jam-an 2007–2012). Puncak tajam pada O1 (0,93 cpd), K1 (1,00 cpd), M2 (1,93 cpd), S2 (2,00 cpd), dan perairan dangkal M4 (3,86 cpd) jauh melampaui kontinum residu non-pasut.</p>
+    </div>
     <div class="pane" id="tSeri">
       <div class="ctrl"><label>Stasiun <select id="serSt"></select></label><label>Bulan <input type="month" id="serMon" min="2007-01" max="2012-12" value="2010-01"></label></div>
       <div id="serRaw" class="plot" style="min-height:300px"></div><div id="serRes" class="plot" style="min-height:300px"></div>
       <p class="src">Sumber: data/uhslc/uhslc_*.csv.gz (mentah dari ERDDAP UHSLC, dibuka di peramban), data/stasiun/residu_harian.csv. Garis merah putus = prediksi TPXO10 di sel terdekat (bila grid sudah dimuat). Garis tebal bawah = rerata bergerak 30 hari.</p></div>
-    <div class="pane" id="tLag"><div id="lag" class="plot" style="min-height:460px"></div>
-      <p class="src">Sumber: data/stasiun/lagkorelasi.csv. Angka = lag (hari); positif = stasiun kolom tertinggal dari stasiun baris.</p></div>
+    <div class="pane" id="tLag">
+      <div class="lagToolbar">
+        <div class="h8FilterGroup" id="lagMode" role="group" aria-label="Resolusi lag-korelasi">
+          <button type="button" class="btn on" data-lm="jam">Residu jam-an (±72 jam)</button>
+          <button type="button" class="btn" data-lm="hari">Residu harian (±30 hari)</button>
+        </div>
+        <span class="note" id="lagNote" style="margin:0">Positif = stasiun kolom tertinggal dari stasiun baris (barotropik utara → selatan ~12 jam).</span>
+      </div>
+      <div id="lag" class="plot" style="min-height:460px"></div>
+      <p class="src" id="lagSrc">Sumber: data/stasiun/lagkorelasi_jam.csv dan lagkorelasi.csv. Sel bertanda “t.a.p.” menandakan puncak tidak bermakna (|r| &lt; 0,25) atau mentok batas jendela lag.</p></div>
     <div class="pane" id="tEra">
       <div id="eraBar" class="plot" style="min-height:340px"></div>
       <div class="ctrl"><label>Stasiun <select id="eraSt"></select></label></div>
@@ -253,9 +272,9 @@
     <div class="calc">
       <div class="in">
         <label>Kedalaman rata-rata H (m)</label><div class="row"><input type="range" id="cH" min="10" max="120" step="1"><output id="oH"></output></div>
-        <label>Panjang selat L (km)</label><div class="row"><input type="range" id="cL" min="400" max="1200" step="10"><output id="oL"></output></div>
+        <label>Panjang selat L (km)</label><div class="row"><input type="range" id="cL" min="400" max="1200" step="5"><output id="oL"></output></div>
         <label>Konstituen</label><select id="cCon"><option value="12.4206012">M2 (12,42 jam)</option><option value="12">S2 (12,00 jam)</option><option value="23.9344697">K1 (23,93 jam)</option><option value="25.8193417">O1 (25,82 jam)</option></select>
-        <label>Rasio pantul r</label><div class="row"><input type="range" id="cR" min="0" max="1" step="0.01"><output id="oR"></output></div>
+        <label>Rasio pantul r</label><div class="row"><input type="range" id="cR" min="0" max="2.2" step="0.01"><output id="oR"></output></div>
         <label>Fase pantul di mulut utara θ (°)</label><div class="row"><input type="range" id="cTh" min="-180" max="180" step="5"><output id="oTh"></output></div>
         <label>Simpson–Hunter: h (m)</label><div class="row"><input type="range" id="cSh" min="5" max="120" step="0.5"><output id="oSh"></output></div>
         <label>Simpson–Hunter: Û (m/s)</label><div class="row"><input type="range" id="cSu" min="0.1" max="2" step="0.01"><output id="oSu"></output></div>
@@ -264,7 +283,7 @@
       <div><div class="outs" id="cOut"></div><div id="calcPlot" class="plot" style="min-height:440px"></div>
         <p class="note">Model kanal seragam tanpa gesekan: η(x) = A·[e<sup>−ikx</sup> + r·e<sup>i(kx+θ)</sup>], k = 2π/λ, λ = √(gH)·T. Garis hitam = TPXO10.</p></div>
     </div>
-    <p class="src">Nilai bawaan dari data/sumbu/profil.csv dan fit_dua_gelombang.csv (h dan Û di titik sumbu terdekat Dumai).</p>
+    <p class="src">Nilai bawaan dari data/sumbu/profil.csv dan fit_dua_gelombang.csv (h dan Û dari rata-rata titik sumbu yang mengapit Dumai di luar artefak penampang P. Rupat s = 591–627 km).</p>
   </div>
 </section>
 
@@ -274,7 +293,7 @@
     <div class="pageHead">
       <div class="eyebrow">Skenario Operasional · H8</div>
       <h2>Skenario H8 · Purnama dan perbani di Dumai</h2>
-      <p class="sub">Skenario asumsi kelompok. Bagaimana jam dan durasi jendela arus lemah untuk rencana masuk dan sandar di Dumai berubah antara purnama dan perbani?</p>
+      <p class="sub">Skenario acuan kelompok (sesuaikan tanggal atau lokasi bila soal resmi H8 berbeda). Bagaimana jam dan durasi jendela arus lemah untuk rencana masuk dan sandar di Dumai berubah antara purnama dan perbani?</p>
     </div>
     <h3>Prediksi dari teori</h3>
     <p>Saat purnama, pengaruh pasut Bulan dan Matahari cenderung saling memperkuat sehingga tunggang pasut lebih besar. Kami menguji apakah arus puncak juga lebih kuat dan total waktu di bawah ambang arus lebih singkat. Jam arus lemah dan jam muka air tertinggi ditentukan dari deret waktu model.</p>
@@ -329,21 +348,23 @@
     </div>
     <h3>Dataset</h3>
     <div class="tbl"><table>
-      <tr><th>Kode</th><th>Produk</th><th>Versi / ID</th><th>Domain</th><th>Periode</th><th>Status di dashboard</th></tr>
-      <tr><td>D1</td><td>UHSLC Research Quality jam-an (ERDDAP global_hourly_rqds)</td><td>uhslc_id 148, 142, 144, 143, 140, 141, 325, 699</td><td>titik stasiun</td><td>2007–2012</td><td><span class="chip n">dipakai</span></td></tr>
-      <tr><td>D2</td><td>TPXO10-atlas v2 1/30°</td><td>h_/u_ m2 s2 n2 k2 k1 o1 p1 q1 m4 + grid</td><td>95–106° BT, 1,5° LS–8,5° LU</td><td>konstanta harmonik</td><td><span class="chip n">dipakai (peta)</span></td></tr>
-      <tr><td>D3</td><td>CMEMS SLA L4 DUACS MY (SEALEVEL_GLO_PHY_L4_MY_008_047)</td><td>cmems_obs-sl_glo_phy-ssh_my_allsat-l4-duacs-0.125deg_P1D</td><td>95–106° BT, 1,5° LS–8,5° LU</td><td>2007–2012</td><td><span class="chip n">dipakai (peta + musiman)</span></td></tr>
-      <tr><td>D4</td><td>CMEMS OSTIA SST L4 reprocessed (SST_GLO_SST_L4_REP_OBSERVATIONS_010_011)</td><td>METOFFICE-GLO-SST-L4-REP-OBS-SST, analysed_sst 0,05° harian</td><td>95–106° BT, 1,5° LS–8,5° LU</td><td>2007–2012</td><td><span class="chip n">dipakai (peta + front)</span></td></tr>
-      <tr><td>D7</td><td>ERA5 via ARCO-ERA5 (Google Cloud)</td><td>u10, v10, msl, 00/06/12/18 UTC</td><td>95–106° BT, 1,5° LS–8,5° LU</td><td>2010–2012</td><td><span class="chip n">dipakai (peta + residu)</span></td></tr>
-      <tr><td>D8</td><td>BATNAS v1.5 (BIG)</td><td>4 tile 095E–105E, 000–10N</td><td>95–105° BT, 0–10° LU</td><td>–</td><td><span class="chip n">dipakai (peta, h/U³)</span></td></tr>
+      <thead><tr><th>Kode</th><th>Produk</th><th>Versi / ID</th><th>Domain</th><th>Periode</th><th>Tanggal unduh / olah</th><th>Status di dashboard</th></tr></thead>
+      <tbody>
+        <tr><td>D1</td><td>UHSLC Research Quality jam-an (ERDDAP global_hourly_rqds)</td><td>uhslc_id 148, 142, 144, 143, 140, 141, 325, 699</td><td>titik stasiun</td><td>2007–2012</td><td class="n">2026-12-10</td><td><span class="chip n">dipakai</span></td></tr>
+        <tr><td>D2</td><td>TPXO10-atlas v2 1/30°</td><td>h_/u_ m2 s2 n2 k2 k1 o1 p1 q1 m4 + grid</td><td>95–106° BT, 1,5° LS–8,5° LU</td><td>konstanta harmonik</td><td class="n">2026-12-09 (grid web 2026-12-10)</td><td><span class="chip n">dipakai (peta)</span></td></tr>
+        <tr><td>D3</td><td>CMEMS SLA L4 DUACS MY (SEALEVEL_GLO_PHY_L4_MY_008_047)</td><td>cmems_obs-sl_glo_phy-ssh_my_allsat-l4-duacs-0.125deg_P1D</td><td>95–106° BT, 1,5° LS–8,5° LU</td><td>2007–2012</td><td class="n">2026-12-09</td><td><span class="chip n">dipakai (peta + musiman)</span></td></tr>
+        <tr><td>D4</td><td>CMEMS OSTIA SST L4 reprocessed (SST_GLO_SST_L4_REP_OBSERVATIONS_010_011)</td><td>METOFFICE-GLO-SST-L4-REP-OBS-SST, analysed_sst 0,05° harian</td><td>95–106° BT, 1,5° LS–8,5° LU</td><td>2007–2012</td><td class="n">2026-12-10</td><td><span class="chip n">dipakai (peta + front)</span></td></tr>
+        <tr><td>D7</td><td>ERA5 via ARCO-ERA5 (Google Cloud)</td><td>u10, v10, msl, 00/06/12/18 UTC</td><td>95–106° BT, 1,5° LS–8,5° LU</td><td>2010–2012</td><td class="n">2026-12-10</td><td><span class="chip n">dipakai (peta + residu)</span></td></tr>
+        <tr><td>D8</td><td>BATNAS v1.5 (BIG)</td><td>4 tile 095E–105E, 000–10N</td><td>95–105° BT, 0–10° LU</td><td>–</td><td class="n">2026-12-09</td><td><span class="chip n">dipakai (peta, h/U³)</span></td></tr>
+      </tbody>
     </table></div>
     <h3>Langkah pengolahan</h3>
-    <p class="note">Semua langkah dijalankan dengan <code>python scripts/jalankan_semua.py</code>; lokasi data besar ada di <code>config/jalur.json</code>.</p>
+    <p class="note">Semua langkah dijalankan dengan <code>python scripts/jalankan_semua.py</code> dan <code>23_spektrum_dan_lag_jam.py</code>; lokasi data besar ada di <code>config/jalur.json</code>.</p>
     <ol>
       <li><b>Unduh</b> (sekali): <code>03_unduh_uhslc.py</code> (UHSLC via ERDDAP, dengan koordinat stasiun), <code>00_potong_tpxo.py</code> (potong TPXO10 global, 9 konstituen), <code>01_unduh_data.py</code> (SLA, SST), <code>02_era5_arco.py</code> (ERA5 dari ARCO-ERA5).</li>
       <li><code>10_lapisan_web.py</code>, <code>11_batnas_web.py</code>: layer peta (kedalaman, amplitudo/fase, Û, S, F, elips) dan tabel koreksi nodal pyTMD untuk prediksi di peramban.</li>
       <li><code>21_sumbu.py</code>: sumbu selat dari titik tengah alur, penampang tegak lurus sampai daratan pertama, rata-rata penampang η dan transpor sejajar sumbu, dekomposisi η± = ½(η ± Ua/√(gH)), fit dua gelombang, ringkasan per zona.</li>
-      <li><code>20_stasiun.py</code>: UTide per tahun (OLS, tanpa SA/SSA, <code>trend=False</code>), pembuangan spike 5σ (MAD), rata-rata vektor antartahun, residu harian, siklus Sa/Ssa, lag-korelasi, validasi TPXO.</li>
+      <li><code>20_stasiun.py</code> &amp; <code>23_spektrum_dan_lag_jam.py</code>: UTide per tahun (OLS, tanpa SA/SSA, <code>trend=False</code>), pembuangan spike 5σ (MAD), rata-rata vektor antartahun, residu harian, siklus Sa/Ssa, spektrum daya Welch PSD, lag-korelasi jam-an (±72 jam) dan harian (±30 hari), validasi TPXO.</li>
       <li><code>22_klaim.py</code>: fase stasiun di sepanjang sumbu, angka kunci uji klaim, dan tabel prediksi H3 vs hasil (prediksi dari <code>config/prediksi_h3.json</code>).</li>
       <li><code>12_sla_web.py</code>, <code>13_era5.py</code>, <code>14_sst_front.py</code>: SLA bulanan dan siklus tahunan altimetri; angin/tekanan dan korelasinya dengan residu; front SST dan kaitannya dengan S = log₁₀(h/Û³).</li>
     </ol>
@@ -359,7 +380,7 @@
         <tr><td>Muhammad Sauqi Al-Faiq</td><td class="n">12923080</td><td>Perancangan dan pengembangan WebGIS interaktif (layer raster, prediksi pasut per titik, kalkulator, dan simulator H8), integrasi seluruh data keluaran, serta dokumentasi dan publikasi dashboard.</td></tr>
       </tbody>
     </table></div>
-    <p class="src">Kode dan data: folder <code>scripts/</code>, <code>config/</code>, dan <code>data/</code> di repositori ini.</p>
+    <p class="src">Repositori kode &amp; data: <a href="https://github.com/msauqialfaiq/Malacca-Strait-Dashboard" target="_blank" rel="noopener">github.com/msauqialfaiq/Malacca-Strait-Dashboard</a> (folder <code>scripts/</code>, <code>config/</code>, dan <code>data/</code>).</p>
   </div>
 </section>
 
@@ -556,19 +577,24 @@ async function drawH8(gridReady) {
       return `${d}/${m}/${y.slice(2)}`;
     };
 
+    const clock = minute => `${pad(Math.floor(minute / 60))}:${pad(minute % 60)}`;
+    const duration = minutes => `${Math.floor(minutes / 60)} jam ${minutes % 60} menit`;
+    const fSign = (x, d = 2) => (isFinite(+x) && +x > 0 ? "+" : "") + f(x, d);
+
     const evalDay = (tag, baseLabel, date) => {
       const start = Date.parse(`${date}T00:00:00+07:00`);
-      const windows = [], speeds = [], elevs = [], times = [];
+      const windows = [], speeds = [], elevs = [], times = [], elevMin = [];
       let first = null, maxSpeed = -Infinity, minElevation = Infinity, high = { elevation: -Infinity };
       for (let minute = 0; minute <= dayMinutes; minute++) {
         const [elevation, u, v] = predCell(j, start + minute * minuteMs), speed = Math.hypot(u, v);
         if (!Number.isFinite(elevation) || !Number.isFinite(speed)) throw new Error(`Prediksi di sel ${locName} tidak lengkap.`);
-        if (minute % 10 === 0) {
-          times.push(`${pad(Math.floor(minute / 60))}:${pad(minute % 60)}`);
+        if (minute % 5 === 0) {
+          times.push(clock(minute));
           speeds.push(speed);
           elevs.push(elevation);
         }
         if (minute === dayMinutes) break;
+        elevMin.push(elevation);
         maxSpeed = Math.max(maxSpeed, speed);
         minElevation = Math.min(minElevation, elevation);
         if (elevation > high.elevation) high = { minute, elevation, speed };
@@ -580,6 +606,32 @@ async function drawH8(gridReady) {
       }
       if (first !== null) windows.push([first, dayMinutes]);
 
+      const boundary = high.minute <= 2 || high.minute >= dayMinutes - 2;
+      let trueClock = null, interior = null;
+      if (boundary) {
+        let best = { elevation: -Infinity, minute: high.minute };
+        for (let m = -60; m <= dayMinutes + 60; m++) {
+          const [e] = predCell(j, start + m * minuteMs);
+          if (e > best.elevation) best = { elevation: e, minute: m };
+        }
+        if (best.minute < 0) {
+          const m = (best.minute % 1440 + 1440) % 1440;
+          trueClock = `${clock(m)} (H−1)`;
+        } else if (best.minute >= dayMinutes) {
+          trueClock = `${clock(best.minute - dayMinutes)} (H+1)`;
+        } else {
+          trueClock = clock(best.minute);
+        }
+        let inBest = { elevation: -Infinity, minute: -1 };
+        for (let m = 1; m < elevMin.length - 1; m++) {
+          if (elevMin[m] >= elevMin[m - 1] && elevMin[m] >= elevMin[m + 1] && elevMin[m] > inBest.elevation) {
+            inBest = { elevation: elevMin[m], minute: m };
+          }
+        }
+        if (inBest.minute >= 0) interior = inBest;
+      }
+      high = { ...high, boundary, trueClock, interior };
+
       const winMeta = windows.map(([from, to]) => {
         const dur = to - from;
         const mid = Math.floor((from + to) / 2);
@@ -587,13 +639,17 @@ async function drawH8(gridReady) {
         const [eMid] = predCell(j, start + mid * minuteMs);
         const [eNext] = predCell(j, start + Math.min(dayMinutes, mid + 5) * minuteMs);
         const rising = eNext - ePrev >= 0;
-        return { tag, baseLabel, date, from, to, dur, rising, midElev: eMid, midMs: start + mid * minuteMs };
+        let sumElev = 0;
+        for (let m = from; m < to; m++) sumElev += elevMin[m];
+        const meanElev = dur > 0 ? sumElev / dur : eMid;
+        return { tag, baseLabel, date, from, to, dur, rising, midElev: eMid, meanElev, midMs: start + mid * minuteMs };
       });
 
       const qualifying = winMeta.filter(w => w.dur >= minDur);
+      const bestDepthWin = qualifying.length ? qualifying.reduce((b, w) => w.meanElev > b.meanElev ? w : b, qualifying[0]) : null;
       const total = winMeta.reduce((acc, w) => acc + w.dur, 0);
       const filteredTotal = qualifying.reduce((acc, w) => acc + w.dur, 0);
-      return { tag, baseLabel, date, shortDate: fmtShortDate(date), windows: winMeta, qualifying, total, filteredTotal, maxSpeed, high, range: high.elevation - minElevation, times, speeds, elevs };
+      return { tag, baseLabel, date, shortDate: fmtShortDate(date), windows: winMeta, qualifying, bestDepthWin, total, filteredTotal, maxSpeed, high, range: high.elevation - minElevation, times, speeds, elevs };
     };
 
     const dateA = $("h8DateA").value, dateB = $("h8DateB").value;
@@ -603,8 +659,6 @@ async function drawH8(gridReady) {
       evalDay("B", isDefaultDates ? "Perbani" : "Hari B", dateB)
     ];
     const [caseA, caseB] = cases;
-    const clock = minute => `${pad(Math.floor(minute / 60))}:${pad(minute % 60)}`;
-    const duration = minutes => `${Math.floor(minutes / 60)} jam ${minutes % 60} menit`;
 
     const diffTotal = caseB.filteredTotal - caseA.filteredTotal;
     const diffStr = diffTotal === 0 ? "sama panjang" : `${diffTotal > 0 ? "+" : "−"}${duration(Math.abs(diffTotal))} saat ${caseB.baseLabel}`;
@@ -616,8 +670,12 @@ async function drawH8(gridReady) {
       <div class="h8Stat"><div class="l">Jendela memenuhi syarat</div><div class="v">${caseA.qualifying.length} / ${caseB.qualifying.length}</div><div class="s">Ambang &lt; ${f(threshold)} m/s</div></div>
     </div>`;
 
-    const summaries = cases.map(({ tag, baseLabel, shortDate, filteredTotal, maxSpeed, high, range }) =>
-      `<tr><th scope="row"><span class="chip ${tag === "A" ? "warn" : "n"}">${baseLabel}</span> · ${shortDate}</th><td class="n">${f(range)} m</td><td class="n">${f(maxSpeed)} m/s</td><td class="n">${duration(filteredTotal)}</td><td class="n">${clock(high.minute)} (${f(high.speed)} m/s)</td></tr>`).join("");
+    const summaries = cases.map(({ tag, baseLabel, shortDate, filteredTotal, maxSpeed, high, range }) => {
+      const highTxt = high.boundary
+        ? `${clock(high.minute)}* (${f(high.speed)} m/s)<br><span class="note">artefak tepi 24 jam · puncak ${high.trueClock}${high.interior ? ` · puncak lokal ${clock(high.interior.minute)} (${f(high.interior.elevation)} m)` : ""}</span>`
+        : `${clock(high.minute)} (${f(high.speed)} m/s)`;
+      return `<tr><th scope="row"><span class="chip ${tag === "A" ? "warn" : "n"}">${baseLabel}</span> · ${shortDate}</th><td class="n">${f(range)} m</td><td class="n">${f(maxSpeed)} m/s</td><td class="n">${duration(filteredTotal)}</td><td class="n">${highTxt}</td></tr>`;
+    }).join("");
 
     const shownCases = h8Filter === "A" ? [caseA] : h8Filter === "B" ? [caseB] : cases;
     const windowRows = shownCases.map(c => c.qualifying.length ? c.qualifying.map(w =>
@@ -625,12 +683,12 @@ async function drawH8(gridReady) {
         <th scope="row"><span class="chip ${w.tag === "A" ? "warn" : "n"}">${w.baseLabel}</span></th>
         <td class="n">${clock(w.from)}–${clock(w.to)}</td>
         <td class="n">${duration(w.dur)}<span class="wbar" style="width:${Math.min(110, Math.max(6, w.dur / 3))}px"></span></td>
-        <td>${w.rising ? "naik" : "turun"}, ${f(w.midElev)} m</td>
+        <td>${w.rising ? "naik" : "turun"}, rerata ${fSign(w.meanElev)} m</td>
         <td class="n"><button type="button" class="btn btnSm" data-h8-jump="${w.midMs}">Buka di Peta</button></td>
       </tr>`).join("") :
       `<tr><th scope="row"><span class="chip ${c.tag === "A" ? "warn" : "n"}">${c.baseLabel}</span></th><td colspan="4" class="note">Tidak ada jendela dengan durasi ${minDur ? `≥ ${minDur / 60} jam ` : ""}di bawah ${f(threshold)} m/s.</td></tr>`).join("");
 
-    result.innerHTML = `<p class="note">Simulasi 00:00–24:00 WIB pada sel TPXO10 terdekat dari <b>${locName}</b> (${f(lat,3)}° LU, ${f(lon,3)}° BT). Disampel tiap menit · ambang &lt; ${f(threshold)} m/s${minDur ? ` · durasi ≥ ${minDur / 60} jam` : ""}.</p>
+    result.innerHTML = `<p class="note">Simulasi 00:00–24:00 WIB pada sel TPXO10 terdekat dari <b>${locName}</b> (${f(lat,3)}° LU, ${f(lon,3)}° BT). Metrik &amp; jendela dihitung tiap 1 menit; kurva grafik ditampilkan tiap 5 menit · ambang &lt; ${f(threshold)} m/s${minDur ? ` · durasi ≥ ${minDur / 60} jam` : ""}.</p>
       ${metricsHtml}
       <div id="h8Plot" class="plot" style="min-height:420px;margin-bottom:18px"></div>
       <div class="tbl"><table><thead><tr><th scope="col">Hari uji</th><th scope="col">Tunggang pasut</th><th scope="col">Arus puncak</th><th scope="col">Total arus lemah</th><th scope="col">Muka air tertinggi WIB (arus saat itu)</th></tr></thead><tbody>${summaries}</tbody></table></div>
@@ -694,7 +752,10 @@ async function drawH8(gridReady) {
     }
 
     const durFilterTxt = minDur ? ` dengan durasi minimal ${minDur / 60} jam` : "";
-    $("h8Answer").textContent = `Di ${locName} (ambang < ${f(threshold)} m/s${durFilterTxt}), model memperkirakan total jendela aman ${duration(caseA.filteredTotal)} (${caseA.qualifying.length} jendela) pada ${caseA.baseLabel} ${caseA.shortDate} dan ${duration(caseB.filteredTotal)} (${caseB.qualifying.length} jendela) pada ${caseB.baseLabel} ${caseB.shortDate}. Gunakan tombol "Buka di Peta" pada salah satu baris untuk langsung memeriksa peta arus dan kalender pasang surut pada jam tersebut.`;
+    const bestTxt = c => c.bestDepthWin
+      ? `${clock(c.bestDepthWin.from)}–${clock(c.bestDepthWin.to)} WIB (air ${c.bestDepthWin.rising ? "naik" : "mulai turun"}, rerata ${fSign(c.bestDepthWin.meanElev)} m)`
+      : "tidak tersedia";
+    $("h8Answer").textContent = `Di ${locName} (ambang < ${f(threshold)} m/s${durFilterTxt}), model memperkirakan total jendela aman ${duration(caseA.filteredTotal)} (${caseA.qualifying.length} jendela) pada ${caseA.baseLabel} ${caseA.shortDate} dan ${duration(caseB.filteredTotal)} (${caseB.qualifying.length} jendela) pada ${caseB.baseLabel} ${caseB.shortDate}. Untuk kapal sarat dalam yang butuh elevasi tinggi, jendela terbaik jatuh tepat setelah pasang tertinggi saat air mulai turun: ${bestTxt(caseA)} pada ${caseA.baseLabel} dan ${bestTxt(caseB)} pada ${caseB.baseLabel}. Gunakan tombol "Buka di Peta" pada salah satu baris untuk langsung memeriksa peta arus dan kalender pasut pada jam tersebut.`;
   } catch (error) {
     result.textContent = `Perbandingan H8 gagal dimuat. ${error.message}`;
   }
@@ -964,12 +1025,25 @@ async function render() {
   saveUrl();
 }
 function drawLegend(id, rng) {
-  const D = LAYERS[id], el = $("legend");
-  if (D.cls) { el.innerHTML = `<div class="cls">${F_CLS.map(x => `<div><span style="background:${x[1]}"></span>${x[2]}</div>`).join("")}</div>`; return; }
+  const D = LAYERS[id], el = $("legend"), flo = $("mapLegend");
+  if (D.cls) {
+    const clsHtml = `<div class="cls">${F_CLS.map(x => `<div><span style="background:${x[1]}"></span>${x[2]}</div>`).join("")}</div>`;
+    el.innerHTML = clsHtml;
+    if (flo) flo.innerHTML = `<div class="mapLegendTitle">${D.t}</div><div class="lg">${clsHtml}</div>`;
+    return;
+  }
   const digits = D.unit === "°C" ? 1 : rng[1] > 20 ? 0 : 2;
-  el.innerHTML = `<canvas width="240" height="12" aria-hidden="true"></canvas><div class="ticks"><span>${f(rng[0],digits)}</span><span>${f((rng[0]+rng[1])/2,digits)}</span><span>${f(rng[1],digits)} ${D.unit}</span></div>`;
-  const g = el.querySelector("canvas").getContext("2d");
-  for (let x = 0; x < 240; x++) { const rgb = cmap(D.cm, x/239); g.fillStyle = `rgb(${rgb.map(Math.round)})`; g.fillRect(x, 0, 1, 12); }
+  const ticksHtml = `<div class="ticks"><span>${f(rng[0],digits)}</span><span>${f((rng[0]+rng[1])/2,digits)}</span><span>${f(rng[1],digits)} ${D.unit}</span></div>`;
+  const paintBar = canvas => {
+    const g = canvas.getContext("2d"), w = canvas.width;
+    for (let x = 0; x < w; x++) { const rgb = cmap(D.cm, x/(w-1)); g.fillStyle = `rgb(${rgb.map(Math.round)})`; g.fillRect(x, 0, 1, canvas.height); }
+  };
+  el.innerHTML = `<canvas width="240" height="12" aria-hidden="true"></canvas>${ticksHtml}`;
+  paintBar(el.querySelector("canvas"));
+  if (flo) {
+    flo.innerHTML = `<div class="mapLegendTitle">${D.t}</div><div class="lg"><canvas width="200" height="10" aria-hidden="true"></canvas>${ticksHtml}</div>`;
+    paintBar(flo.querySelector("canvas"));
+  }
 }
 
 // ====================================================================== waktu
@@ -1293,7 +1367,49 @@ async function initMap(cfg, prof) {
     $("mapWrap").classList.toggle("lightBase", S.lightBase);
     $("bBase").textContent = S.lightBase ? "Gelap" : "Terang";
     $("bBase").setAttribute("aria-pressed", S.lightBase);
+    if (S.gratLayer) drawGraticule();
   };
+  S.gratLayer = L.layerGroup().addTo(map);
+  const fmtCoord = (deg, pos, neg) => {
+    const val = Math.abs(deg);
+    const txt = Number.isInteger(val) ? String(val) : val.toFixed(1).replace(".", ",");
+    return deg === 0 ? "0°" : `${txt}° ${deg > 0 ? pos : neg}`;
+  };
+  const drawGraticule = () => {
+    S.gratLayer.clearLayers();
+    if (!$("tgGrat")?.checked) return;
+    const z = map.getZoom();
+    const step = z <= 4 ? 5 : z <= 6 ? 2 : z <= 8 ? 1 : z <= 10 ? 0.5 : 0.2;
+    const b = map.getBounds();
+    const latMin = Math.max(-85, b.getSouth()), latMax = Math.min(85, b.getNorth());
+    const lonMin = b.getWest(), lonMax = b.getEast();
+    const latSpan = latMax - latMin, lonSpan = lonMax - lonMin;
+    const lineStyle = {
+      color: S.lightBase ? "rgba(13,13,13,0.18)" : "rgba(255,255,255,0.20)",
+      weight: 1, dashArray: "3 5", interactive: false
+    };
+    const startLon = Math.ceil(lonMin / step) * step;
+    const labelLat = latMax - latSpan * 0.08;
+    for (let x = startLon; x <= lonMax; x = +(x + step).toFixed(4)) {
+      L.polyline([[latMin, x], [latMax, x]], lineStyle).addTo(S.gratLayer);
+      L.marker([labelLat, x], {
+        interactive: false,
+        icon: L.divIcon({ className:"gratLabel", html:`<span>${fmtCoord(((x + 180) % 360 + 360) % 360 - 180, "BT", "BB")}</span>`, iconSize:[48,16], iconAnchor:[24,8] })
+      }).addTo(S.gratLayer);
+    }
+    const startLat = Math.ceil(latMin / step) * step;
+    const labelLon = lonMax - lonSpan * 0.05;
+    for (let y = startLat; y <= latMax; y = +(y + step).toFixed(4)) {
+      if (Math.abs(y) > 84) continue;
+      L.polyline([[y, lonMin], [y, lonMax]], lineStyle).addTo(S.gratLayer);
+      L.marker([y, labelLon], {
+        interactive: false,
+        icon: L.divIcon({ className:"gratLabel", html:`<span>${fmtCoord(y, "LU", "LS")}</span>`, iconSize:[48,16], iconAnchor:[48,8] })
+      }).addTo(S.gratLayer);
+    }
+  };
+  $("tgGrat").onchange = drawGraticule;
+  map.on("moveend zoomend", drawGraticule);
   updateBasemap();
   $("bBase").onclick = () => { S.lightBase = !S.lightBase; updateBasemap(); saveUrl(); };
   try { await loadGrid(); } catch {
@@ -1391,8 +1507,10 @@ async function initMap(cfg, prof) {
     $(id).classList.toggle("hide", !on);
     $(button).classList.toggle("on", on);
     $(button).setAttribute("aria-pressed", on);
+    if ($("mapLegend")) $("mapLegend").hidden = !$("ctlPanel").classList.contains("hide");
     requestAnimationFrame(() => {
       map.invalidateSize();
+      drawGraticule();
       if (on && id === "ptPanel") showInspector($("inspectTide").hidden ? "layer" : "tide");
     });
   };
@@ -1403,6 +1521,7 @@ async function initMap(cfg, prof) {
   $("ptX").onclick = () => panel("ptPanel", "bPt", false);
   if (matchMedia("(max-width: 760px)").matches) panel("ctlPanel", "bCtl", false);
   if (matchMedia("(max-width: 1210px)").matches) panel("ptPanel", "bPt", false);
+  if ($("mapLegend")) $("mapLegend").hidden = !$("ctlPanel").classList.contains("hide");
   S.fitStrait = fitStrait;
   $("bWorld").onclick = () => map.fitWorld({ padding:[16,16] });
   $("bFit").onclick = fitStrait;
@@ -1495,12 +1614,13 @@ document.addEventListener("keydown", e => { if (!$("tour").classList.contains("o
 
 // ====================================================================== halaman lain (dari CSV)
 async function main() {
-  let cfg, prof, harm, band, kfit, fit, zona, pv, dumai, resid, sa, lagc, saAlt, rvE, ffS, ffAx;
+  let cfg, prof, harm, band, kfit, fit, zona, pv, dumai, resid, sa, lagc, lagJam, specData, saAlt, rvE, ffS, ffAx;
   try {
-    [cfg, prof, harm, band, kfit, fit, zona, pv, dumai, resid, sa, lagc, saAlt, rvE, ffS, ffAx] = await Promise.all([
+    [cfg, prof, harm, band, kfit, fit, zona, pv, dumai, resid, sa, lagc, lagJam, specData, saAlt, rvE, ffS, ffAx] = await Promise.all([
       csv("data/stasiun/stasiun.csv"), csv("data/sumbu/profil.csv"), csv("data/stasiun/harmonik.csv"), csv("data/stasiun/banding_tpxo.csv"),
       csv("data/sumbu/kurva_fit.csv"), csv("data/sumbu/fit_dua_gelombang.csv"), csv("data/sumbu/zona.csv"), csv("data/klaim/prediksi_vs_hasil.csv"),
       csv("data/sumbu/dumai.csv"), csv("data/stasiun/residu_harian.csv"), csv("data/stasiun/siklus_tahunan.csv"), csv("data/stasiun/lagkorelasi.csv"),
+      csv("data/stasiun/lagkorelasi_jam.csv").catch(() => []), csv("data/stasiun/spektrum.csv").catch(() => []),
       csv("data/sla/siklus_tahunan_sla.csv").catch(() => []), csv("data/era5/residu_vs_era5.csv").catch(() => []),
       csv("data/sst/front_vs_S.csv").catch(() => []), csv("data/sst/front_sumbu.csv").catch(() => [])]);
   } catch (e) { ["sumText","pv","klaimTop","harm"].forEach(id => errBox(id, e)); $("loading").innerHTML = `<div class="err">${e}</div>`; return; }
@@ -1508,6 +1628,30 @@ async function main() {
   S.stations = cfg;
   show(location.hash.slice(1) || "peta");
   const mapReady = initMap(cfg, prof);
+  const openMapAt = async ({ layer, lat, lon, zoom, axis, play, name }) => {
+    location.hash = "peta";
+    await mapReady;
+    await new Promise(r => setTimeout(r, 80));
+    if (axis && !$("tgAxis").checked) {
+      $("tgAxis").checked = true;
+      S.axis?.addTo(map);
+    }
+    if (layer) await useLayer(layer);
+    if (Number.isFinite(lat) && Number.isFinite(lon)) {
+      map.setView([lat, lon], zoom || 8);
+      await selectPoint(lat, lon, name, false);
+    } else if (S.fitStrait) {
+      S.fitStrait();
+    }
+    if (play && !S.playing) $("play").click();
+  };
+  const openStationTab = (tabId) => {
+    location.hash = "stasiun";
+    setTimeout(() => {
+      const btn = document.querySelector(`#v-stasiun .tabs button[data-p="${tabId}"]`);
+      if (btn) btn.click();
+    }, 60);
+  };
   onShow.skenario = () => {
     if (onShow._h8) {
       if ($("h8Plot")?.layout) Plotly.Plots.resize($("h8Plot"));
@@ -1519,6 +1663,11 @@ async function main() {
 
   // ---- turunan umum
   const m2 = prof.filter(r => r.con === "m2").map(r => { const U = r.Ua_amp_m2s / r.H_m; return { ...r, U, S:Math.log10(r.H_m / U**3) }; });
+  const m2Clean = m2.filter(r => r.s_km < 590 || r.s_km > 630);
+  const pUClean = m2Clean.reduce((b, r) => r.U > b.U ? r : b, m2Clean[0]);
+  const m2Flank = m2.filter(r => (r.s_km >= 579 && r.s_km <= 588) || (r.s_km >= 630 && r.s_km <= 639));
+  const avgOf = (arr, k) => arr.reduce((a, r) => a + r[k], 0) / (arr.length || 1);
+  const hFlank = avgOf(m2Flank, "H_m"), uFlank = avgOf(m2Flank, "U"), rFlank = avgOf(m2Flank, "r");
   const sD = dumai[0].s_km;
   const pD = m2.reduce((b,r) => Math.abs(r.s_km - sD) < Math.abs(b.s_km - sD) ? r : b, m2[0]);
   const pU = m2.reduce((b,r) => r.U > b.U ? r : b, m2[0]);
@@ -1536,17 +1685,17 @@ async function main() {
 
   // ================= RINGKASAN
   $("kpis").innerHTML = [[f(Lstr,0)+" km","panjang sumbu selat"],[f(Hm,0)+" m","kedalaman rata-rata"],[f(f2.lambda_km,0)+" km","panjang gelombang M2 (fit)"],
-    [f(all.r_median),"rasio pantul r (median)"],[f(dPh,0)+"°","kenaikan fase M2 utara→selatan"],[f(pU.U)+" m/s","arus M2 terkuat di sumbu"]]
+    [f(100*all.r_median,0)+"%","gelombang balik (median)"],[f(dPh,0)+"°","kenaikan fase M2 utara→selatan"],[f(pUClean.U)+" m/s","arus M2 penampang terkuat"]]
     .map(([v,l]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
   $("sumText").innerHTML = `
     <div><h3 style="margin-top:0">Apa yang kami temukan</h3><ul>
-      <li>Pasang surut masuk dari Laut Andaman lalu <b>bergerak ke tenggara</b> sepanjang selat, seperti ombak yang sangat panjang (sekitar ${f(f2.lambda_km,0)} km). Gelombang balik dari selatan kecil, kira-kira ${f(100*all.r_median,0)}% gelombang utama.</li>
-      <li><b>Arus pasut paling kuat ada di bagian selat di seberang Dumai</b> (sekitar ${f(pU.lat,1)}° LU, ${f(pU.lon,1)}° BT): ${f(pU.U,1)} m/s dari komponen utama saja, lebih kuat saat bulan purnama dan bulan mati.</li>
-      <li>Karena gelombangnya bergerak, <b>arus terkuat terjadi dekat air pasang tertinggi</b> (arus ke tenggara) <b>dan surut terendah</b> (arus ke barat laut). Arus paling lemah terjadi saat air sedang naik atau turun.</li>
+      <li>Pasang surut semidiurnal masuk dari Laut Andaman lalu <b>bergerak ke tenggara</b> sepanjang selat, seperti ombak yang sangat panjang (sekitar ${f(f2.lambda_km,0)} km). Gelombang balik dari selatan kecil, kira-kira ${f(100*all.r_median,0)}% gelombang utama.</li>
+      <li><b>Arus pasut terkuat berada di alur sempit tengah–selatan hingga seberang Dumai</b>: rata-rata penampang sumbu mencapai sekitar ${f(pUClean.U,1)} m/s dari komponen utama saja (lebih tinggi secara lokal di palung sempit), dan menguat saat purnama serta bulan mati.</li>
+      <li>Karena gelombangnya bergerak, <b>arus terkuat terjadi dekat air pasang tertinggi</b> (ke tenggara) <b>dan surut terendah</b> (ke barat laut). Arus paling lemah terjadi saat air sedang naik atau turun.</li>
       <li>Pasang tertinggi di selat ada di sekitar Pelabuhan Klang (${f(kel.amp_m,1)} m untuk komponen utama), bukan di Dumai.</li></ul></div>
     <div class="reco"><h3>Saran untuk alur Dumai</h3><ol>
-    <li>Buka <a href="#peta">peta interaktif</a>, klik titik di alur, lalu buka "Prediksi pasut". Tabel menampilkan jendela arus lemah dalam WIB untuk penyaringan awal jadwal.</li>
-      <li>Bila butuh kedalaman tambahan, pilih jendela arus lemah <b>saat air sedang naik</b>.</li>
+    <li>Buka <a href="#peta">peta interaktif</a> atau tab <a href="#skenario">H8</a> untuk melihat jendela arus lemah dalam WIB sebagai penyaringan awal jadwal.</li>
+      <li>Bila butuh kedalaman tambahan, pilih jendela arus lemah <b>saat air mulai turun tepat setelah pasang tertinggi</b> (pada simulasi H8 Dumai, elevasinya 0,5–1,2 m lebih tinggi daripada jendela saat air naik).</li>
       <li>Hindari jam sekitar pasang tertinggi dan surut terendah saat purnama dan bulan mati.</li>
       <li>Dumai belum punya data observasi dan alurnya lebih sempit dari resolusi model. Ukur arus (ADCP) dan muka laut di alur Dumai minimal satu bulan sebelum dipakai operasional.</li></ol>
       <a class="btn pri recoCta" href="#peta">Buka Peta &amp; Prediksi Dumai →</a></div>`;
@@ -1556,6 +1705,7 @@ async function main() {
     `Dumai tidak punya stasiun pasut; titik sumbu terdekat berjarak ${f(dumai[0].jarak_ke_dumai_km,0)} km dari Dumai.`,
     `Beberapa stasiun jauh dari sumbu (Ko Taphao Noi ${f(qcBy["Ko Taphao Noi"].jarak_ke_sumbu_km,0)} km, Penang ${f(qcBy["Penang"].jarak_ke_sumbu_km,0)} km).`,
     `TPXO10 beresolusi 1/30° (~3,7 km): Selat Rupat dan alur Dumai tidak terwakili penuh. Prediksi peta adalah pasut murni (tanpa angin dan residu).`,
+    `Artefak penampang s = 591–627 km (garis Dumai): penampang tegak lurus “sampai daratan pertama” terpotong Pulau Rupat sehingga lebar menyempit dari ~78 km ke ~36 km; akibatnya rata-rata penampang hanya mengambil palung tengah yang dalam dan kencang (Ua melonjak ke 30,6 m²/s, U = 0,83 m/s, r = 0,41, padahal titik pengapit memberi U ≈ ${f(uFlank)} m/s dan r ≈ ${f(rFlank)}). Ringkasan dan nilai bawaan Kalkulator memakai nilai di luar lonjakan tersebut.`,
     `Sumbu pada profil memakai rata-rata penampang (Ua/H); peta memakai Û sel per sel, jadi nilainya bisa berbeda.`,
     `Data UHSLC Malaysia banyak kosong 2019–2021, sehingga periode bersama hanya 2007–2012. Belum ada stasiun sisi Indonesia (Belawan, Dumai, Batam).`,
     `Front SST dari gradien OSTIA 0,05° dengan ambang persentil ke-90; resolusi efektif OSTIA lebih kasar dari grid, jadi front sempit dekat pantai bisa terlewat. ERA5 baru 2010–2012.`].map(t => `<li>${t}</li>`).join("");
@@ -1573,6 +1723,87 @@ async function main() {
       { type:"scatter", mode:"lines+markers", x:b2.map(r=>r.stasiun), y:b2.map(r=>r.rasio_amp), name:"rasio amplitudo TPXO/obs", yaxis:"y2", line:{color:PAL[0]} }],
       LAY({ yaxis:{title:"Beda fase TPXO − obs (°)", range:[-15,15], gridcolor:"#ebebeb"}, yaxis2:{title:"Rasio amplitudo", overlaying:"y", side:"right", range:[0.7,1.3], showgrid:false}, legend:{orientation:"h", y:1.12}, margin:{t:30,l:55,r:55,b:40} }), CFG);
   };
+  $("specSt").innerHTML = order.map(s => `<option>${s}</option>`).join(""); $("specSt").value = "Kelang";
+  function drawSpec() {
+    if (!specData.length) return;
+    const allMode = $("specAll").checked, st = $("specSt").value;
+    $("specSt").disabled = allMode;
+    const traces = allMode
+      ? order.map((s, i) => {
+          const rows = specData.filter(r => r.stasiun === s);
+          return { x:rows.map(r=>r.freq_cpd), y:rows.map(r=>r.psd_total), name:s, mode:"lines", line:{color:PAL[i%8], width:1.8} };
+        })
+      : (() => {
+          const rows = specData.filter(r => r.stasiun === st);
+          return [
+            { x:rows.map(r=>r.freq_cpd), y:rows.map(r=>r.psd_total), name:`${st} · muka laut total`, mode:"lines", line:{color:PAL[0], width:2.1} },
+            { x:rows.map(r=>r.freq_cpd), y:rows.map(r=>r.psd_residu), name:`${st} · residu non-pasut`, mode:"lines", line:{color:PAL[1], width:1.6} }
+          ];
+        })();
+    const bands = [[0.9295,"O1"],[1.0027,"K1"],[1.9323,"M2"],[2.0,"S2"],[3.8645,"M4"]];
+    Plotly.react("specPlot", traces, LAY({
+      title:{text: allMode ? "Perbandingan spektrum muka laut total (utara → selatan)" : `${st}: spektrum densitas daya (Welch PSD)`, font:{size:13}, x:0},
+      xaxis:{title:"Frekuensi (siklus/hari, cpd)", range:[0, 4.5], gridcolor:"#ebebeb"},
+      yaxis:{type:"log", title:"PSD (m²/cpd)", gridcolor:"#ebebeb"},
+      legend:{orientation:"h", y:-0.2}, margin:{t:45,l:62,r:20,b:85},
+      shapes:bands.map(([x]) => ({ type:"line", x0:x, x1:x, yref:"paper", y0:0, y1:1, line:{color:"#999", width:1, dash:"dot"} })),
+      annotations:bands.map(([x, lbl], idx) => ({ x, y:1, yref:"paper", yshift: idx%2 ? 12 : 2, text:lbl, showarrow:false, font:{size:10.5, color:"#404040"} }))
+    }), CFG);
+  }
+  $("specSt").onchange = drawSpec; $("specAll").onchange = drawSpec;
+
+  let lagModeVal = "jam";
+  function drawLag() {
+    const isHour = lagModeVal === "jam" && lagJam.length;
+    const M = order.map(a => order.map(b => {
+      if (a === b) return { r:1, text:"0", hover:"stasiun sama (r 1,00)" };
+      if (isHour) {
+        const rec = lagJam.find(x => x.stasiun_A === a && x.stasiun_B === b);
+        const rev = lagJam.find(x => x.stasiun_A === b && x.stasiun_B === a);
+        const item = rec || rev;
+        if (!item) return { r:null, text:"", hover:"data tidak tersedia" };
+        const sgn = rec ? item.lag_jam : -item.lag_jam;
+        const ok = +item.puncak_valid === 1;
+        return {
+          r: item.r_maks,
+          text: ok ? `${sgn >= 0 ? "+" : ""}${sgn}j` : "t.a.p.",
+          hover: ok
+            ? `r = ${f(item.r_maks)}, lag ${sgn >= 0 ? "+" : ""}${sgn} jam (n = ${item.n_jam} jam)`
+            : `r = ${f(item.r_maks)}, t.a.p. (tidak ada puncak bermakna dalam ±72 jam)`
+        };
+      } else {
+        const rec = lagc.find(x => x.stasiun_A === a && x.stasiun_B === b);
+        const rev = lagc.find(x => x.stasiun_A === b && x.stasiun_B === a);
+        const item = rec || rev;
+        if (!item) return { r:null, text:"", hover:"data tidak tersedia" };
+        const sgn = rec ? item.lag_hari : -item.lag_hari;
+        const edge = Math.abs(sgn) >= 29;
+        return {
+          r: item.r_maks,
+          text: edge ? "t.a.p." : `${sgn}h`,
+          hover: edge
+            ? `r = ${f(item.r_maks)}, t.a.p. (lag mentok batas jendela ±30 hari)`
+            : `r = ${f(item.r_maks)}, lag ${sgn} hari (< 1 hari untuk barotropik ~20 m/s)`
+        };
+      }
+    }));
+    $("lagNote").textContent = isHour
+      ? "Positif = stasiun kolom tertinggal dari stasiun baris (barotropik utara → selatan ~12 jam)."
+      : "Residu harian: gelombang barotropik (~20 m/s) melintasi selat < 1 hari (lag 0); batas ±29–30 hari ditandai t.a.p.";
+    Plotly.react("lag", [{
+      type:"heatmap", x:order, y:order, z:M.map(row => row.map(c => c.r)), zmin:-1, zmax:1, colorscale:"RdBu", reversescale:true,
+      text:M.map(row => row.map(c => c.text)), customdata:M.map(row => row.map(c => c.hover)),
+      texttemplate:"%{text}", colorbar:{title:{text:"r maks"}, thickness:12},
+      hovertemplate:"baris %{y}, kolom %{x}<br>%{customdata}<extra></extra>"
+    }], LAY({ yaxis:{autorange:"reversed"}, margin:{t:20,l:110,r:20,b:90} }), CFG);
+  }
+  $("lagMode").onclick = e => {
+    const b = e.target.closest("[data-lm]"); if (!b) return;
+    lagModeVal = b.dataset.lm;
+    $("lagMode").querySelectorAll("[data-lm]").forEach(x => x.classList.toggle("on", x === b));
+    drawLag();
+  };
+
   $("serSt").innerHTML = order.map(s => `<option>${s}</option>`).join(""); $("serSt").value = "Keling";
   const tcol = Object.keys(resid[0])[0];
   const movAvg = (a, w) => a.map((_, i) => { let s = 0, n = 0; for (let j = Math.max(0, i-(w>>1)); j <= Math.min(a.length-1, i+(w>>1)); j++) if (a[j] !== null && isFinite(a[j])) { s += a[j]; n++; } return n >= w/2 ? s/n : null; });
@@ -1592,13 +1823,9 @@ async function main() {
   }
   $("serSt").onchange = drawSeries; $("serMon").onchange = drawSeries;
   document.addEventListener("tab", e => {
+    if (e.detail === "tSpec" && !onShow._spec) { onShow._spec = true; drawSpec(); }
     if (e.detail === "tSeri" && !drawSeries.done) { drawSeries.done = true; drawSeries(); }
-    if (e.detail === "tLag" && !onShow._lag) { onShow._lag = true;
-      const M = order.map(a => order.map(b => { if (a === b) return [1,0]; const r = lagc.find(x => x.stasiun_A === a && x.stasiun_B === b), q = lagc.find(x => x.stasiun_A === b && x.stasiun_B === a);
-        return r ? [r.r_maks, r.lag_hari] : q ? [q.r_maks, -q.lag_hari] : [null,null]; }));
-      Plotly.newPlot("lag", [{ type:"heatmap", x:order, y:order, z:M.map(r=>r.map(c=>c[0])), zmin:-1, zmax:1, colorscale:"RdBu", reversescale:true,
-        text:M.map(r=>r.map(c=>c[1]===null?"":String(c[1]))), texttemplate:"%{text}", colorbar:{title:{text:"r maks"}, thickness:12},
-        hovertemplate:"baris %{y}, kolom %{x}<br>r %{z:.2f}, lag %{text} hari<extra></extra>" }], LAY({ yaxis:{autorange:"reversed"}, margin:{t:20,l:110,r:20,b:90} }), CFG); }
+    if (e.detail === "tLag" && !onShow._lag) { onShow._lag = true; drawLag(); }
     if (e.detail === "tEra" && !onShow._era && rvE.length) { onShow._era = true;
       const o = order.map(s => rvE.find(r => r.stasiun === s)).filter(Boolean);
       Plotly.newPlot("eraBar", [
@@ -1653,8 +1880,8 @@ async function main() {
   ].map(([l, v, s]) => `<div class="h8Stat"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
   const renderPV = (filter = "all") => {
     const shown = filter === "all" ? pvRows : pvRows.filter(r => r._st[0] === filter);
-    $("pv").innerHTML = `<table><thead><tr><th scope="col">Besaran</th><th scope="col">Prediksi H3</th><th scope="col">Hasil data</th><th scope="col">Status</th></tr></thead><tbody>` +
-      shown.map(r => `<tr><td>${com(r.besaran)}</td><td class="n">${com(r.prediksi_H3)}</td><td>${com(r.hasil)}</td><td><span class="chip ${r._st[0]}">${r._st[1]}</span></td></tr>`).join("") + "</tbody></table>";
+    $("pv").innerHTML = `<table><thead><tr><th scope="col">Besaran</th><th scope="col">Prediksi H3</th><th scope="col">Hasil data</th><th scope="col">Selisih</th><th scope="col">Status</th><th scope="col">Penjelasan &amp; telusur H3</th></tr></thead><tbody>` +
+      shown.map(r => `<tr><td>${com(r.besaran)}</td><td class="n">${com(r.prediksi_H3)}</td><td>${com(r.hasil)}</td><td class="n">${com(r.selisih || "–")}</td><td><span class="chip ${r._st[0]}">${r._st[1]}</span></td><td>${com(r.penjelasan || "–")}<span class="h3Trace">${com(r.sumber_H3 || "")}</span></td></tr>`).join("") + "</tbody></table>";
   };
   renderPV("all");
   $("pvFilter").onclick = e => {
@@ -1664,23 +1891,46 @@ async function main() {
   };
 
   // ================= UJI KLAIM
+  const fS2 = fit.find(r => r.con === "s2"), fO1 = fit.find(r => r.con === "o1"), fQ1 = fit.find(r => r.con === "q1");
+  const nearDumai = con => prof.filter(r => r.con === con).reduce((b, r) => Math.abs(r.s_km - sD) < Math.abs(b.s_km - sD) ? r : b);
+  const dK1 = nearDumai("k1"), dO1 = nearDumai("o1");
+  const midPeakPhi = m2.filter(r => r.s_km >= 300 && r.s_km <= 600).reduce((b, r) => r.dphi_lipat > b.dphi_lipat ? r : b);
+  const fNorth = qcBy[order[0]].formzahl_F, fSouth = qcBy[order[order.length - 1]].formzahl_F;
   $("klaimTop").innerHTML = `
-    <div class="verdict"><div class="big">Benar sebagian</div><div>Sebagian besar selat dikuasai gelombang progresif dari Laut Andaman (pantulan lemah, fase naik terus).
-      Tetapi amplitudonya menguat tajam di zona tengah, dan di ujung selatan gelombang dari arah Singapura lebih besar daripada gelombang dari utara (r sampai ${f(rSouthMax,1)}).
-      Hipotesis H4 (Dumai di zona gelombang berdiri): <b>${(pv.find(r => /H4/.test(r.besaran)) || {}).status || "lihat tabel prediksi"}</b>.</div></div>
+    <div class="verdict"><div class="big">Benar sebagian</div><div>Sebagian besar selat dikuasai gelombang semidiurnal progresif dari Laut Andaman (pantulan lemah, fase naik terus). Namun klaim tidak berlaku penuh:
+      (1) di <b>zona tengah (300–600 km)</b> amplitudo menguat tajam dan muncul <b>pola Yanagi (gelombang campuran mengarah berdiri)</b> dengan r median ${f(mid.r_median)}, beda fase median ${f(mid.dphi_median_deg,0)}° (puncak ${f(midPeakPhi.dphi_lipat,0)}° di s ≈ ${f(midPeakPhi.s_km,0)} km), serta λ semu ${f(mid.lambda_semu_km,0)} km vs teori ${f(mid.lambda_teori_km,0)} km;
+      (2) di ujung selatan gelombang dari Singapura lebih dominan (r sampai ${f(rSouthMax,1)}); dan (3) <b>komponen diurnal justru datang dari selatan</b>.
+      Hipotesis H4 (Dumai di zona gelombang berdiri): <b>${(pv.find(r => /H4/.test(r.besaran)) || {}).status || "tidak terbukti"}</b> — pola mengarah berdiri terjadi di zona tengah, bukan di Dumai (beda fase ${f(dm.dphi_lipat_deg,0)}°).</div></div>
     <div class="evid">
       <div class="ev"><div class="t">Bukti 1 · Rasio pantul r</div><div class="val">${f(all.r_median)}</div><div class="k">progresif 0, berdiri 1</div>
-        <div class="note">median; 90% titik &lt; ${f(all.r_p90)}; Dumai ${f(dm.r)}${sSouth ? `; r &gt; 1 mulai s ≈ ${f(sSouth,0)} km` : ""}</div></div>
+        <div class="note">median; 90% titik &lt; ${f(all.r_p90)}; zona tengah ${f(mid.r_median)}; garis Dumai ${f(dm.r)} (pengapit ~${f(rFlank)})${sSouth ? `; r &gt; 1 mulai s ≈ ${f(sSouth,0)} km` : ""}</div>
+        <div class="evActions"><button type="button" class="btn btnSm" data-map-go="amp_m2">Lihat Amplitudo M2</button><button type="button" class="btn btnSm" data-scroll-to="decomp">Ke Grafik B</button></div></div>
       <div class="ev"><div class="t">Bukti 2 · Beda fase elevasi–arus</div><div class="val">${f(all.dphi_median_deg,0)}°</div><div class="k">progresif 0°, berdiri 90°</div>
-        <div class="note">median sepanjang sumbu; Dumai ${f(dm.dphi_lipat_deg,0)}°</div></div>
+        <div class="note">median sumbu; Dumai ${f(dm.dphi_lipat_deg,0)}°, tetapi memuncak ${f(midPeakPhi.dphi_lipat,0)}° di zona tengah s ≈ ${f(midPeakPhi.s_km,0)} km (pola Yanagi)</div>
+        <div class="evActions"><button type="button" class="btn btnSm" data-map-go="uhat_m2">Lihat Arus M2</button><button type="button" class="btn btnSm" data-scroll-to="decomp">Ke Grafik B</button></div></div>
       <div class="ev"><div class="t">Bukti 3 · Fase M2 stasiun</div><div class="val">+${f(dPh,0)}°</div><div class="k">naik terus / lompat 180°</div>
-        <div class="note">naik terus ${order[0]} → ${order[order.length-1]}. Lihat juga layer "Fase M2" dan animasi "Elevasi sesaat" di <a href="#peta">peta</a>.</div></div>
+        <div class="note">naik monoton ${order[0]} → ${order[order.length-1]} tanpa simpul gelombang berdiri di seluruh alur semidiurnal</div>
+        <div class="evActions"><button type="button" class="btn btnSm" data-map-go="pha_m2">Lihat Fase M2</button><button type="button" class="btn btnSm" data-map-go="eta">Animasi Elevasi</button></div></div>
+      <div class="ev"><div class="t">Bukti 4 · Diurnal dari selatan</div><div class="val">O1 ${f(fO1.rasio_selatan_utara)} · Q1 ${f(fQ1.rasio_selatan_utara)}</div><div class="k">rasio selatan / utara</div>
+        <div class="note">Semidiurnal dari utara (M2 ${f(f2.rasio_selatan_utara)}, S2 ${f(fS2.rasio_selatan_utara)}), tetapi diurnal datang dari selatan (Laut Cina Selatan). Dekat Dumai r K1 = ${f(dK1.r)}, O1 = ${f(dO1.r)}; Formzahl naik ${f(fNorth)} → ${f(fSouth)}.</div>
+        <div class="evActions"><button type="button" class="btn btnSm" data-map-go="pha_o1">Lihat Fase O1</button><button type="button" class="btn btnSm" data-st-tab="tHarm">Formzahl di Stasiun</button></div></div>
     </div>`;
+  $("klaimTop").onclick = e => {
+    const mg = e.target.closest("[data-map-go]");
+    if (mg) {
+      const id = mg.dataset.mapGo;
+      openMapAt({ layer:id, axis:true, play:id === "eta", lat:id === "uhat_m2" ? 2.8 : undefined, lon:id === "uhat_m2" ? 101.2 : undefined, zoom:id === "uhat_m2" ? 8 : undefined });
+      return;
+    }
+    const st = e.target.closest("[data-st-tab]");
+    if (st) { openStationTab(st.dataset.stTab); return; }
+    const sc = e.target.closest("[data-scroll-to]");
+    if (sc) $(sc.dataset.scrollTo)?.scrollIntoView({ behavior:"smooth", block:"start" });
+  };
   const fitMid = Math.max(...fitc.filter(r => r.s_km > 300 && r.s_km < 600).map(r => r.amp_fit_m)), tpxoPeak = Math.max(...fitc.map(r => r.amp_tpxo_m));
-  $("klaimFail").innerHTML = `<h3 style="margin-top:2px">Satu tempat teori sederhana gagal: Kelang (zona tengah)</h3>
-    <p style="margin:0">Model dua gelombang di kanal seragam tanpa gesekan hanya memberi amplitudo maksimum ${f(fitMid)} m di zona tengah, sedangkan TPXO memberi ${f(tpxoPeak)} m dan stasiun Kelang mengukur ${f(kel.amp_m)} m
-    (rms salah fit zona tengah ${f(mid.rms_salah_fit_m)} m). Selat mendangkal dari ${f(zone("utara").H_rata_m,0)} m ke ${f(mid.H_rata_m,0)} m dan menyempit, sehingga asumsi kanal seragam tidak berlaku (hukum Green).
-    Panjang gelombang semu zona tengah ${f(mid.lambda_semu_km,0)} km vs teori √(gH) ${f(mid.lambda_teori_km,0)} km.</p>`;
+  $("klaimFail").innerHTML = `<h3 style="margin-top:2px">Zona tengah: teori kanal seragam gagal &amp; pola Yanagi muncul di s ≈ 300–600 km</h3>
+    <p style="margin:0">Model dua gelombang di kanal seragam hanya memberi amplitudo maksimum ${f(fitMid)} m, sedangkan TPXO memberi ${f(tpxoPeak)} m dan stasiun Kelang mengukur ${f(kel.amp_m)} m (rms salah fit ${f(mid.rms_salah_fit_m)} m) karena pendangkalan dari ${f(zone("utara").H_rata_m,0)} m ke ${f(mid.H_rata_m,0)} m dan penyempitan (hukum Green).
+    Pada zona tengah yang sama muncul <b>ciri gelombang campuran mengarah berdiri (pola Yanagi)</b>: r median ${f(mid.r_median)}, beda fase elevasi–arus median ${f(mid.dphi_median_deg,0)}° (puncak ${f(midPeakPhi.dphi_lipat,0)}° di s ≈ ${f(midPeakPhi.s_km,0)} km), serta panjang gelombang semu ${f(mid.lambda_semu_km,0)} km jauh di atas teori ${f(mid.lambda_teori_km,0)} km. Yang keliru pada H4 bukan keberadaan pola tersebut, melainkan lokasinya (bukan di Dumai).</p>`;
   onShow.klaim = () => { if (onShow._kl) return; onShow._kl = true;
     if (ffS.length) {
       fetch("data/web/sst_front.json").then(r => r.json()).then(j => $("ffThr").textContent = f(j.ambang_C_per_km, 4)).catch(() => {});
@@ -1708,6 +1958,7 @@ async function main() {
         Front lebih sering di zona arus kuat dan transisi, tetapi tidak memuncak tajam di S ≈ 2,7: SST OSTIA 0,05° (resolusi efektif lebih kasar) dan stratifikasi tropis yang lemah membuat front pasut sulit dipisahkan dari front pantai/sungai dan front monsun.`;
     }
     const vline = (xr, yr) => ({type:"line", xref:xr, x0:sD, x1:sD, yref:`${yr} domain`, y0:0, y1:1, line:{color:DUMAI, dash:"dash", width:1}});
+    const rupatBand = (xr, yr) => ({type:"rect", xref:xr, x0:591, x1:627, yref:`${yr} domain`, y0:0, y1:1, fillcolor:"rgba(194,97,12,0.10)", line:{width:0}, layer:"below"});
     Plotly.newPlot("prof", [
       { x:fitc.map(r=>r.s_km), y:fitc.map(r=>r.amp_tpxo_m), name:"TPXO10", line:{color:"#0d0d0d", width:2} },
       { x:fitc.map(r=>r.s_km), y:fitc.map(r=>r.amp_fit_m), name:`fit 2 gelombang (λ = ${f2.lambda_km} km)`, line:{color:PAL[1], dash:"dash"} },
@@ -1728,11 +1979,12 @@ async function main() {
     ], LAY({ grid:{rows:2, columns:1, pattern:"independent", roworder:"top to bottom"}, yaxis:{title:"Amplitudo (m)", gridcolor:"#ebebeb"},
       yaxis2:{title:"r", range:[0,2.2], gridcolor:"#ebebeb"}, yaxis3:{title:"Beda fase (°)", overlaying:"y2", side:"right", range:[0,100], showgrid:false},
       xaxis2:{title:"Jarak dari mulut utara (km)"}, legend:{orientation:"h", y:1.1}, margin:{t:50,l:60,r:60,b:50},
-      shapes:[{type:"line", xref:"x2", x0:0, x1:Lstr, yref:"y2", y0:1, y1:1, line:{dash:"dot", color:"#5b7083"}}, vline("x","y"), vline("x2","y2")] }), CFG);
+      annotations:[{x:609, y:1, xref:"x", yref:"y domain", text:"Artefak penampang P. Rupat", showarrow:false, yanchor:"top", font:{size:10, color:"#c2610c"}}],
+      shapes:[{type:"line", xref:"x2", x0:0, x1:Lstr, yref:"y2", y0:1, y1:1, line:{dash:"dot", color:"#5b7083"}}, rupatBand("x","y"), rupatBand("x2","y2"), vline("x","y"), vline("x2","y2")] }), CFG);
   };
 
   // ================= KALKULATOR
-  const DEF = { cH:Math.round(Hm), cL:Math.round(Lstr/10)*10, cR:+f2.rasio_selatan_utara.toFixed(2), cTh:0, cSh:+pD.H_m.toFixed(1), cSu:+pD.U.toFixed(2), cCon:"12.4206012" };
+  const DEF = { cH:Math.round(Hm), cL:Math.round(Lstr), cR:+f2.rasio_selatan_utara.toFixed(2), cTh:0, cSh:+hFlank.toFixed(1), cSu:+uFlank.toFixed(2), cCon:"12.4206012" };
   const setDef = () => Object.entries(DEF).forEach(([k,v]) => $(k).value = v); setDef();
   function calc() {
     const Hc = +$("cH").value, Lc = +$("cL").value, T = +$("cCon").value, r = +$("cR").value, th = +$("cTh").value*RAD, hS = +$("cSh").value, uS = +$("cSu").value;
