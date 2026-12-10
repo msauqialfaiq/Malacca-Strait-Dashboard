@@ -1,0 +1,1755 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas Laut | OSPAN</title>
+<link rel="icon" type="image/png" href="assets/logo-atlas.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+<link rel="stylesheet" href="atlas.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#peta">
+    <span class="brandMark" aria-hidden="true">
+      <img src="assets/logo-atlas.png" alt="" width="36" height="36">
+    </span>
+    <span class="brandText">Atlas Laut<small>OSPAN · Selat Malaka</small></span>
+  </a>
+  <nav class="tabsTop" id="topnav" aria-label="Navigasi dashboard">
+    <a href="#peta">Peta</a>
+    <a href="#ringkasan">Ringkasan</a>
+    <a href="#stasiun">Stasiun</a>
+    <a href="#prediksi">Prediksi</a>
+    <a href="#klaim">Uji klaim</a>
+    <a href="#kalkulator">Kalkulator</a>
+    <a href="#skenario">H8</a>
+    <a href="#metode">Metode</a>
+  </nav>
+  <div class="topbtn"><button class="btn" id="tourBtn" aria-label="Mode presentasi" title="Mode presentasi"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg><span>Mode presentasi</span></button><button class="btn" id="shareBtn" aria-label="Salin tautan" title="Salin tautan"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>Salin tautan</span></button></div>
+</header>
+
+<!-- ============================ PETA ============================ -->
+<section id="v-peta" class="view" aria-label="Atlas oseanografi">
+  <aside class="ctl" id="ctlPanel" aria-label="Pengaturan layer">
+    <div class="phead"><b>Eksplorasi Layer</b><button class="x" id="ctlX" type="button" aria-label="Tutup panel layer">×</button></div>
+    <div class="activeLayerCard">
+      <div id="layerMeta" class="layerMeta"></div>
+      <div class="lg" id="legend" aria-label="Legenda warna"></div>
+      <label class="fieldLabel opacityLabel" for="opa"><span>Opasitas</span><output id="opaValue">82%</output></label>
+      <input type="range" id="opa" min="0.15" max="1" step="0.01" value="0.82">
+    </div>
+    <div class="grp">
+      <label class="fieldLabel" for="laySearch">Katalog variabel</label>
+      <div class="searchBox">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="laySearch" type="search" placeholder="Cari SST, arus, batimetri…" autocomplete="off">
+      </div>
+      <p class="note" id="layerCount"></p>
+      <select id="lay" class="visuallyHidden" aria-hidden="true" tabindex="-1"></select>
+      <div id="layerList" class="layerList" role="listbox" aria-label="Daftar layer"></div>
+    </div>
+    <div class="grp">
+      <span class="fieldLabel">Fokus lokasi</span>
+      <select id="goto" class="visuallyHidden" aria-hidden="true" tabindex="-1"><option value="">Pilih lokasi…</option></select>
+      <div id="gotoChips" class="locChips" aria-label="Lokasi cepat"></div>
+    </div>
+    <details class="grp overlaySettings">
+      <summary>Lapisan referensi</summary>
+      <label class="chk"><input type="checkbox" id="tgCoverage" checked> Batas cakupan layer</label>
+      <label class="chk" title="Tersedia pada layer prediksi pasut"><input type="checkbox" id="tgVec"> Vektor arus pasut</label>
+      <label class="chk"><input type="checkbox" id="tgEll"> Elips arus M2</label>
+      <label class="chk"><input type="checkbox" id="tgFront"> Front Simpson–Hunter (S = <span id="sthTxt">2,7</span>)</label>
+      <label class="chk"><input type="checkbox" id="tgAxis"> Sumbu selat</label>
+      <label class="chk"><input type="checkbox" id="tgSt" checked> Stasiun pasut</label>
+      <label class="fieldLabel" for="sth">Ambang front S</label>
+      <input type="range" id="sth" min="1.5" max="3.5" step="0.1" value="2.7">
+    </details>
+  </aside>
+  <div class="mapwrap" id="mapWrap">
+    <div id="lmap"></div>
+    <div class="mapHud">
+      <div class="mapHudLeft">
+        <div class="mapTitle"><span class="regionLabel">Selat Malaka · Cakupan Data</span><h1 id="mapLayerTitle">Atlas Laut</h1></div>
+        <div class="status" id="status">Klik peta untuk memeriksa sebuah lokasi</div>
+      </div>
+      <div class="mapbar" aria-label="Kontrol peta">
+        <button class="btn pan on" id="bCtl" type="button" aria-controls="ctlPanel" aria-pressed="true">Layer</button>
+        <button class="btn pan on" id="bPt" type="button" aria-controls="ptPanel" aria-pressed="true">Inspektor</button>
+        <span class="barSep" aria-hidden="true"></span>
+        <button class="btn" id="bWorld" type="button">Dunia</button>
+        <button class="btn" id="bFit" type="button">Cakupan</button>
+        <button class="btn" id="bDumai" type="button">Dumai</button>
+        <span class="barSep" aria-hidden="true"></span>
+        <button class="btn" id="bBase" type="button" aria-pressed="false" title="Ganti peta dasar">Terang</button>
+      </div>
+    </div>
+    <div class="mapTimeline" id="mapTimeline" aria-label="Waktu layer">
+      <div class="timelineHead"><strong id="timeLabel">Waktu</strong><span id="timeStamp"></span></div>
+      <div class="timeControls" id="timeControls" hidden>
+        <button class="btn pri" id="play" type="button" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>Putar</button>
+        <button class="btn stepButton" id="tBack" type="button" aria-label="Waktu sebelumnya">‹</button>
+        <input type="range" id="timeScrub" aria-label="Posisi waktu" min="0" max="1" value="0">
+        <button class="btn stepButton" id="tFwd" type="button" aria-label="Waktu berikutnya">›</button>
+      </div>
+      <div class="timeOptions" id="forecastControls" hidden>
+        <label class="visuallyHidden" for="tIn">Tanggal dan waktu WIB</label><input type="datetime-local" id="tIn" step="600">
+        <label class="visuallyHidden" for="stepSel">Langkah animasi</label><select id="stepSel"><option value="10">10 menit</option><option value="30" selected>30 menit</option><option value="60">1 jam</option><option value="180">3 jam</option></select>
+        <button class="btn" id="tNow" type="button">Sekarang</button>
+      </div>
+      <div class="timeOptions" id="slaWrap" hidden>
+        <label class="visuallyHidden" for="slaMon">Bulan data</label><input type="month" id="slaMon" value="2010-01">
+      </div>
+      <div class="timeOptions seasons" id="seasonControls" hidden aria-label="Periode komposit front SST">
+        <button class="btn" type="button" data-season="ff_semua">Semua musim</button><button class="btn" type="button" data-season="ff_djf">DJF</button><button class="btn" type="button" data-season="ff_jja">JJA</button>
+      </div>
+      <div class="timelineNote" id="timeNote"></div>
+    </div>
+    <div class="loading" id="loading">Memuat data peta…</div>
+  </div>
+  <aside class="pt" id="ptPanel" aria-label="Inspektor titik">
+    <div class="phead"><b>Inspektor titik</b><button class="x" id="ptX" type="button" aria-label="Tutup inspektor">×</button></div>
+    <h3 id="ptTitle">Titik terpilih</h3>
+    <div class="sub" id="ptSub">Klik peta atau pilih lokasi.</div>
+    <div class="inspectorTabs" aria-label="Tampilan data titik">
+      <button class="btn on" id="inspectLayerBtn" type="button" aria-pressed="true" aria-controls="inspectLayer">Layer aktif</button>
+      <button class="btn" id="inspectTideBtn" type="button" aria-pressed="false" aria-controls="inspectTide">Prediksi pasut</button>
+    </div>
+    <div id="inspectLayer">
+      <div class="pointReading" id="layerReading" aria-live="polite">Pilih titik pada peta.</div>
+      <div id="layerPointPlot" hidden></div>
+      <p class="note" id="layerPointNote"></p>
+    </div>
+    <div id="inspectTide" hidden>
+      <div class="kv" id="ptKV"></div>
+      <div class="row">
+        <label class="fieldLabel" for="pDate">Mulai (WIB)<input type="date" id="pDate"></label>
+        <label class="fieldLabel" for="pDays">Durasi<select id="pDays"><option value="1">1 hari</option><option value="3" selected>3 hari</option><option value="7">7 hari</option><option value="15">15 hari</option></select></label>
+      </div>
+      <label class="fieldLabel" for="th">Ambang arus lemah <b id="thOut">0,25</b> m/s (<span id="thKn">0,5</span> knot)</label><input type="range" id="th" min="0.05" max="1.5" step="0.05" value="0.25">
+      <div id="ptPlot" style="height:280px"></div>
+      <div class="row windowHeader"><b>Jendela arus lemah</b><button class="btn" id="dl" type="button">Unduh CSV</button></div>
+      <div class="tbl" id="winTbl" style="max-height:220px;overflow-y:auto"></div>
+      <details class="pointDetails" id="calendarDetails">
+        <summary id="calHead">Kalender arus 30 hari</summary>
+        <p class="note">Hijau menunjukkan arus di bawah ambang. Klik sel untuk membuka hari dan jam tersebut.</p>
+        <div id="ptCal" style="height:350px"></div>
+        <div class="calsum" id="calSum"></div>
+      </details>
+      <details class="pointDetails" id="roseDetails"><summary>Hodograf arus</summary><div id="ptRose" style="height:230px"></div></details>
+      <div id="valBox"></div>
+      <p class="note">TPXO10 · Arus rata-rata kedalaman · Grid sekitar 3,7 km. Seleksi waktu memakai ambang arus untuk analisis akademik.</p>
+    </div>
+  </aside>
+</section>
+
+<!-- ============================ RINGKASAN ============================ -->
+<section id="v-ringkasan" class="view page">
+  <div class="card">
+    <div class="pageHead">
+      <div class="eyebrow">Ringkasan Eksekutif · Pelindo</div>
+      <h2>Ringkasan untuk Pelindo</h2>
+      <p class="sub">Di bagian alur mana arus paling kuat, dan kapan jendela aman bagi kapal besar masuk dan sandar di Dumai?</p>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="summary" id="sumText"><p class="note">Memuat data…</p></div>
+  </div>
+</section>
+
+<!-- ============================ STASIUN ============================ -->
+<section id="v-stasiun" class="view page">
+  <div class="card">
+    <div class="pageHead">
+      <div class="eyebrow">Observasi Stasiun · UHSLC 2007–2012</div>
+      <h2>Stasiun dan deret waktu</h2>
+      <p class="sub">8 stasiun UHSLC dari mulut utara ke selatan, 2007–2012. Dumai tidak punya data observasi.</p>
+    </div>
+    <div class="tabs">
+      <button class="on" data-p="tHarm">Konstanta harmonik</button><button data-p="tVal">Validasi TPXO</button>
+      <button data-p="tSeri">Mentah, terfilter, residu</button><button data-p="tLag">Lag-korelasi</button><button data-p="tMus">Muka laut musiman</button><button data-p="tEra">Residu vs angin &amp; tekanan</button>
+    </div>
+    <div class="pane on" id="tHarm"><div id="harm" class="plot"></div><div class="tbl" id="qcTable"></div>
+      <p class="src">Sumber: data/stasiun/harmonik.csv, stasiun.csv. Garis titik = Formzahl F = (K1+O1)/(M2+S2).</p></div>
+    <div class="pane" id="tVal"><div id="valid" class="plot"></div>
+      <p class="src">Sumber: data/stasiun/banding_tpxo.csv (TPXO10 di sel laut terdekat).</p></div>
+    <div class="pane" id="tSeri">
+      <div class="ctrl"><label>Stasiun <select id="serSt"></select></label><label>Bulan <input type="month" id="serMon" min="2007-01" max="2012-12" value="2010-01"></label></div>
+      <div id="serRaw" class="plot" style="min-height:300px"></div><div id="serRes" class="plot" style="min-height:300px"></div>
+      <p class="src">Sumber: data/uhslc/uhslc_*.csv.gz (mentah dari ERDDAP UHSLC, dibuka di peramban), data/stasiun/residu_harian.csv. Garis merah putus = prediksi TPXO10 di sel terdekat (bila grid sudah dimuat). Garis tebal bawah = rerata bergerak 30 hari.</p></div>
+    <div class="pane" id="tLag"><div id="lag" class="plot" style="min-height:460px"></div>
+      <p class="src">Sumber: data/stasiun/lagkorelasi.csv. Angka = lag (hari); positif = stasiun kolom tertinggal dari stasiun baris.</p></div>
+    <div class="pane" id="tEra">
+      <div id="eraBar" class="plot" style="min-height:340px"></div>
+      <div class="ctrl"><label>Stasiun <select id="eraSt"></select></label></div>
+      <div id="eraSer" class="plot" style="min-height:320px"></div>
+      <div class="tbl" id="eraTbl"></div>
+      <p class="src">Sumber: data/era5/residu_vs_era5.csv, era5_stasiun_harian.csv (ERA5 2010–2012 di titik grid terdekat; angin sejajar = komponen searah sumbu lokal, ke tenggara; melintang = tegak lurus, ke timur laut), data/stasiun/residu_harian.csv.
+        Barometer terbalik (IB) = −(p − p̄)/(ρg) ≈ −1 cm/hPa. Koefisien IB jauh dari 1 menandakan tekanan ikut berubah bersama monsun, bukan efek tekanan murni.</p></div>
+    <div class="pane" id="tMus"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px"><div id="clim" class="plot"></div><div id="sa" class="plot"></div></div>
+      <h3>Siklus tahunan: stasiun pasut vs altimetri</h3><div class="tbl" id="saTbl"></div>
+      <p class="src">Sumber: data/stasiun/residu_harian.csv, siklus_tahunan.csv; data/sla/siklus_tahunan_sla.csv (CMEMS DUACS MY, sel valid terdekat, kolom "jarak sel"). Garis titik di grafik kanan = altimetri.</p></div>
+  </div>
+</section>
+
+<!-- ============================ PREDIKSI ============================ -->
+<section id="v-prediksi" class="view page">
+  <div class="card">
+    <div class="pageHead">
+      <div class="eyebrow">Evaluasi Hipotesis · H3</div>
+      <h2>Prediksi H3 vs hasil data</h2>
+      <p class="sub">Status "sesuai" dihitung otomatis: hasil berada di dalam rentang prediksi H3. [A] = input asumsi.</p>
+    </div>
+    <div id="pvSummary" class="h8Metrics"></div>
+    <div class="h8FilterBar">
+      <h3>Tabel evaluasi H3</h3>
+      <div class="h8FilterGroup" id="pvFilter" role="group" aria-label="Filter status prediksi">
+        <button type="button" class="btn on" data-pv="all">Semua</button>
+        <button type="button" class="btn" data-pv="ok">Sesuai</button>
+        <button type="button" class="btn" data-pv="warn">Catatan</button>
+        <button type="button" class="btn" data-pv="bad">Tidak terbukti</button>
+      </div>
+    </div>
+    <div class="tbl" id="pv"></div><p class="src">Sumber: data/klaim/prediksi_vs_hasil.csv (prediksi awal H3 + kelengkapan asumsi [A] gelombang progresif).</p></div>
+</section>
+
+<!-- ============================ KLAIM ============================ -->
+<section id="v-klaim" class="view page">
+  <div class="card">
+    <div class="pageHead">
+      <div class="eyebrow">Uji Klaim Hidrodinamika</div>
+      <h2>Uji klaim</h2>
+    </div>
+    <div class="claim">“Pasut Selat Malaka adalah gelombang progresif dari Laut Andaman yang merambat sepanjang selat.”</div>
+    <div id="klaimTop"></div>
+    <h3>Grafik A: amplitudo dan fase M2 sepanjang selat</h3>
+    <div id="prof" class="plot" style="min-height:580px"></div>
+    <h3>Grafik B: dekomposisi gelombang datang dan pantul</h3>
+    <p class="note">η± = ½(η ± U/√(gH)); r = |η−|/|η+|: 0 = progresif, 1 = berdiri. Beda fase elevasi–arus: 0° progresif, 90° berdiri.</p>
+    <div id="decomp" class="plot" style="min-height:540px"></div>
+    <div class="fail" id="klaimFail"></div>
+    <h3>Zona arus kuat dan front SST</h3>
+    <p class="note">Front SST = hari dengan |∇SST| melewati ambang (persentil ke-90, <span id="ffThr">–</span> °C/km). S = log₁₀(h/Û³) dari TPXO: kecil = teraduk pasut, besar = dapat berlapis; front pasut diharapkan di S ≈ 2,7.
+      Lihat juga layer "Frekuensi front SST" di <a href="#peta">peta</a>, dengan garis front h/U³ di atasnya.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px"><div id="ffS" class="plot"></div><div id="ffAx" class="plot"></div></div>
+    <div id="ffTxt" class="note"></div>
+    <p class="src">Sumber: data/sumbu/profil.csv, kurva_fit.csv, fit_dua_gelombang.csv, zona.csv, dumai.csv; data/stasiun/harmonik.csv, stasiun.csv; front: data/sst/front_vs_S.csv, front_sumbu.csv (OSTIA reprocessed 2007–2012).</p>
+  </div>
+</section>
+
+<!-- ============================ KALKULATOR ============================ -->
+<section id="v-kalkulator" class="view page">
+  <div class="card">
+    <div class="pageHead">
+      <div class="eyebrow">Simulasi Gelombang &amp; Front</div>
+      <h2>Kalkulator “bagaimana jika”</h2>
+      <p class="sub">Nilai bawaan dari data lokasi ini. Geser satu masukan, tebak dulu arah perubahannya, lalu lihat hasilnya.</p>
+    </div>
+    <div class="calc">
+      <div class="in">
+        <label>Kedalaman rata-rata H (m)</label><div class="row"><input type="range" id="cH" min="10" max="120" step="1"><output id="oH"></output></div>
+        <label>Panjang selat L (km)</label><div class="row"><input type="range" id="cL" min="400" max="1200" step="10"><output id="oL"></output></div>
+        <label>Konstituen</label><select id="cCon"><option value="12.4206012">M2 (12,42 jam)</option><option value="12">S2 (12,00 jam)</option><option value="23.9344697">K1 (23,93 jam)</option><option value="25.8193417">O1 (25,82 jam)</option></select>
+        <label>Rasio pantul r</label><div class="row"><input type="range" id="cR" min="0" max="1" step="0.01"><output id="oR"></output></div>
+        <label>Fase pantul di mulut utara θ (°)</label><div class="row"><input type="range" id="cTh" min="-180" max="180" step="5"><output id="oTh"></output></div>
+        <label>Simpson–Hunter: h (m)</label><div class="row"><input type="range" id="cSh" min="5" max="120" step="0.5"><output id="oSh"></output></div>
+        <label>Simpson–Hunter: Û (m/s)</label><div class="row"><input type="range" id="cSu" min="0.1" max="2" step="0.01"><output id="oSu"></output></div>
+        <button class="btn" id="cReset" style="margin-top:12px">Kembalikan ke nilai data</button>
+      </div>
+      <div><div class="outs" id="cOut"></div><div id="calcPlot" class="plot" style="min-height:440px"></div>
+        <p class="note">Model kanal seragam tanpa gesekan: η(x) = A·[e<sup>−ikx</sup> + r·e<sup>i(kx+θ)</sup>], k = 2π/λ, λ = √(gH)·T. Garis hitam = TPXO10.</p></div>
+    </div>
+    <p class="src">Nilai bawaan dari data/sumbu/profil.csv dan fit_dua_gelombang.csv (h dan Û di titik sumbu terdekat Dumai).</p>
+  </div>
+</section>
+
+<!-- ============================ SKENARIO ============================ -->
+<section id="v-skenario" class="view page">
+  <div class="card">
+    <div class="pageHead">
+      <div class="eyebrow">Skenario Operasional · H8</div>
+      <h2>Skenario H8 · Purnama dan perbani di Dumai</h2>
+      <p class="sub">Skenario asumsi kelompok. Bagaimana jam dan durasi jendela arus lemah untuk rencana masuk dan sandar di Dumai berubah antara purnama dan perbani?</p>
+    </div>
+    <h3>Prediksi dari teori</h3>
+    <p>Saat purnama, pengaruh pasut Bulan dan Matahari cenderung saling memperkuat sehingga tunggang pasut lebih besar. Kami menguji apakah arus puncak juga lebih kuat dan total waktu di bawah ambang arus lebih singkat. Jam arus lemah dan jam muka air tertinggi ditentukan dari deret waktu model.</p>
+    <h3>Simulator skenario TPXO10</h3>
+    <div class="h8Controls" aria-label="Parameter skenario H8">
+      <div class="h8Control">
+        <label for="h8Loc">Lokasi tinjauan</label>
+        <select id="h8Loc"><option value="0">Dumai (bawaan H8)</option></select>
+      </div>
+      <div class="h8Control">
+        <label for="h8DateA">Hari A · Purnama (WIB)</label>
+        <input type="date" id="h8DateA" value="2026-12-24">
+      </div>
+      <div class="h8Control">
+        <label for="h8DateB">Hari B · Perbani (WIB)</label>
+        <input type="date" id="h8DateB" value="2026-12-31">
+      </div>
+      <div class="h8Control">
+        <label for="h8Th">Ambang arus lemah</label>
+        <output id="h8ThOut">0,25 m/s (0,5 knot)</output>
+        <input type="range" id="h8Th" min="0.10" max="1.00" step="0.05" value="0.25">
+      </div>
+      <div class="h8Control">
+        <label for="h8MinDur">Durasi jendela minimum</label>
+        <select id="h8MinDur">
+          <option value="0" selected>Semua durasi</option>
+          <option value="60">≥ 1 jam</option>
+          <option value="120">≥ 2 jam</option>
+          <option value="180">≥ 3 jam</option>
+        </select>
+      </div>
+      <div class="h8Control h8ControlReset">
+        <button class="btn" id="h8Reset" type="button">Reset bawaan</button>
+      </div>
+    </div>
+    <div id="h8Result" aria-live="polite"><p class="note">Memuat perbandingan.</p></div>
+    <div class="h8AnswerBox">
+      <h3>Jawaban untuk Pelindo</h3>
+      <p id="h8Answer"></p>
+      <p class="note">Arus pasut dirata-ratakan terhadap kedalaman. Model tidak memasukkan residu cuaca dan belum divalidasi di alur Dumai. Resolusi sekitar 3,7 km membatasi representasi alur dan elevasi mengikuti acuan model. Penilaian operasional memerlukan data arus, kedalaman alur, dan syarat kapal setempat.</p>
+    </div>
+    <p class="src">Sumber: TPXO10-atlas v2, sembilan konstituen dengan koreksi nodal. <a href="https://aa.usno.navy.mil/calculated/moon/phases?date=2026-12-01&amp;format=t&amp;nump=5&amp;submit=Get+Data">Tanggal fase Bulan (US Naval Observatory)</a> · <a href="https://oceanservice.noaa.gov/facts/springtide.html">Dasar teori (NOAA)</a>.</p>
+  </div>
+</section>
+
+<!-- ============================ METODE ============================ -->
+<section id="v-metode" class="view page">
+  <div class="card">
+    <div class="pageHead">
+      <div class="eyebrow">Dokumentasi · Metode &amp; Data</div>
+      <h2>Metode dan data</h2>
+    </div>
+    <h3>Dataset</h3>
+    <div class="tbl"><table>
+      <tr><th>Kode</th><th>Produk</th><th>Versi / ID</th><th>Domain</th><th>Periode</th><th>Status di dashboard</th></tr>
+      <tr><td>D1</td><td>UHSLC Research Quality jam-an (ERDDAP global_hourly_rqds)</td><td>uhslc_id 148, 142, 144, 143, 140, 141, 325, 699</td><td>titik stasiun</td><td>2007–2012</td><td><span class="chip n">dipakai</span></td></tr>
+      <tr><td>D2</td><td>TPXO10-atlas v2 1/30°</td><td>h_/u_ m2 s2 n2 k2 k1 o1 p1 q1 m4 + grid</td><td>95–106° BT, 1,5° LS–8,5° LU</td><td>konstanta harmonik</td><td><span class="chip n">dipakai (peta)</span></td></tr>
+      <tr><td>D3</td><td>CMEMS SLA L4 DUACS MY (SEALEVEL_GLO_PHY_L4_MY_008_047)</td><td>cmems_obs-sl_glo_phy-ssh_my_allsat-l4-duacs-0.125deg_P1D</td><td>95–106° BT, 1,5° LS–8,5° LU</td><td>2007–2012</td><td><span class="chip n">dipakai (peta + musiman)</span></td></tr>
+      <tr><td>D4</td><td>CMEMS OSTIA SST L4 reprocessed (SST_GLO_SST_L4_REP_OBSERVATIONS_010_011)</td><td>METOFFICE-GLO-SST-L4-REP-OBS-SST, analysed_sst 0,05° harian</td><td>95–106° BT, 1,5° LS–8,5° LU</td><td>2007–2012</td><td><span class="chip n">dipakai (peta + front)</span></td></tr>
+      <tr><td>D7</td><td>ERA5 via ARCO-ERA5 (Google Cloud)</td><td>u10, v10, msl, 00/06/12/18 UTC</td><td>95–106° BT, 1,5° LS–8,5° LU</td><td>2010–2012</td><td><span class="chip n">dipakai (peta + residu)</span></td></tr>
+      <tr><td>D8</td><td>BATNAS v1.5 (BIG)</td><td>4 tile 095E–105E, 000–10N</td><td>95–105° BT, 0–10° LU</td><td>–</td><td><span class="chip n">dipakai (peta, h/U³)</span></td></tr>
+    </table></div>
+    <h3>Langkah pengolahan</h3>
+    <p class="note">Semua langkah dijalankan dengan <code>python scripts/jalankan_semua.py</code>; lokasi data besar ada di <code>config/jalur.json</code>.</p>
+    <ol>
+      <li><b>Unduh</b> (sekali): <code>03_unduh_uhslc.py</code> (UHSLC via ERDDAP, dengan koordinat stasiun), <code>00_potong_tpxo.py</code> (potong TPXO10 global, 9 konstituen), <code>01_unduh_data.py</code> (SLA, SST), <code>02_era5_arco.py</code> (ERA5 dari ARCO-ERA5).</li>
+      <li><code>10_lapisan_web.py</code>, <code>11_batnas_web.py</code>: layer peta (kedalaman, amplitudo/fase, Û, S, F, elips) dan tabel koreksi nodal pyTMD untuk prediksi di peramban.</li>
+      <li><code>21_sumbu.py</code>: sumbu selat dari titik tengah alur, penampang tegak lurus sampai daratan pertama, rata-rata penampang η dan transpor sejajar sumbu, dekomposisi η± = ½(η ± Ua/√(gH)), fit dua gelombang, ringkasan per zona.</li>
+      <li><code>20_stasiun.py</code>: UTide per tahun (OLS, tanpa SA/SSA, <code>trend=False</code>), pembuangan spike 5σ (MAD), rata-rata vektor antartahun, residu harian, siklus Sa/Ssa, lag-korelasi, validasi TPXO.</li>
+      <li><code>22_klaim.py</code>: fase stasiun di sepanjang sumbu, angka kunci uji klaim, dan tabel prediksi H3 vs hasil (prediksi dari <code>config/prediksi_h3.json</code>).</li>
+      <li><code>12_sla_web.py</code>, <code>13_era5.py</code>, <code>14_sst_front.py</code>: SLA bulanan dan siklus tahunan altimetri; angin/tekanan dan korelasinya dengan residu; front SST dan kaitannya dengan S = log₁₀(h/Û³).</li>
+    </ol>
+    <h3>Keterbatasan</h3><ul id="limits"></ul>
+    <h3>Pembagian kerja</h3>
+    <div class="tbl"><table><tr><th>Anggota</th><th>NIM</th><th>Tanggung jawab utama</th></tr>
+      <tr><td class="todoc">isi</td><td></td><td></td></tr><tr><td class="todoc">isi</td><td></td><td></td></tr><tr><td class="todoc">isi</td><td></td><td></td></tr><tr><td class="todoc">isi</td><td></td><td></td></tr></table></div>
+    <p class="src">Kode dan data: folder <code>scripts/</code>, <code>config/</code>, dan <code>data/</code> di repositori ini.</p>
+  </div>
+</section>
+
+<div class="tour" id="tour"><div class="row" style="margin-bottom:6px"><div class="dots" id="tourDots"></div><button class="x" id="tourX" aria-label="Tutup presentasi"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><h3 id="tourT"></h3><p id="tourP"></p><div class="row"><button class="btn" id="tourPrev">← Sebelumnya</button><span id="tourN"></span><button class="btn pri" id="tourNext">Berikutnya →</button></div></div>
+<div class="toast" id="toast"></div>
+<script>
+// ====================================================================== utilitas
+const PAL = ["#084ff2","#d94f21","#525252","#0b7a56","#1a00d9","#c4840e","#0d0d0d","#858585"]; // series identity only: red/green/yellow stay reserved for unsafe/safe/caution
+const IC = { play:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z" fill="currentColor" stroke="none"/></svg>', pause:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z" fill="currentColor" stroke="none"/></svg>' };
+const CFG = { responsive:true, displaylogo:false, modeBarButtonsToRemove:["lasso2d","select2d"] };
+const FONT = { family:'"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif', size:12, color:"#0d0d0d" };
+const LAY = (o) => Object.assign({ font:FONT, separators:",.", paper_bgcolor:"rgba(0,0,0,0)", plot_bgcolor:"rgba(0,0,0,0)", hoverlabel:{font:FONT, bgcolor:"#ffffff", bordercolor:"#dedede"}, margin:{t:30,l:55,r:20,b:45} }, o);
+const DUMAI = "#1a00d9";
+const DUMAI_POINT = [1.69, 101.45];
+const $ = (id) => document.getElementById(id);
+const csv = (p) => new Promise((res, rej) => Papa.parse(p, { download:true, header:true, dynamicTyping:true, skipEmptyLines:true, complete:r => res(r.data), error:e => rej(e) }));
+const f = (x, d=2) => (x === null || x === undefined || !isFinite(+x)) ? "–" : Number(x).toFixed(d).replace(".", ",");
+const com = (s) => String(s ?? "").replace(/(\d)\.(\d)/g, "$1,$2");
+const unwrapTo = (g, ref) => g + 360 * Math.round((ref - g) / 360);
+const errBox = (id, e) => { const el = $(id); if (el) el.innerHTML = `<div class="err">Gagal memuat: ${e}. Buka lewat GitHub Pages atau server lokal (python -m http.server), bukan klik file langsung.</div>`; };
+const RAD = Math.PI/180, EPOCH = Date.UTC(1992,0,1), WIB = 7*3600e3;
+const pad = (n) => String(n).padStart(2,"0");
+const fmtWIB = (ms, withDate=true) => { const d = new Date(ms + WIB);
+  return (withDate ? `${pad(d.getUTCDate())}/${pad(d.getUTCMonth()+1)} ` : "") + `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`; };
+const isoWIB = (ms) => new Date(ms + WIB).toISOString().slice(0,16).replace("T"," ");
+
+// ====================================================================== navigasi tab
+const VIEWS = ["ringkasan","peta","stasiun","prediksi","klaim","kalkulator","skenario","metode"];
+const onShow = {};
+const viewOf = (h) => (h || "").replace(/^#/, "").split("?")[0];
+const hashParams = () => new URLSearchParams((location.hash.split("?")[1]) || "");
+function show(v) {
+  v = viewOf(v);
+  if (!VIEWS.includes(v)) v = "peta";
+  VIEWS.forEach(x => $("v-"+x).classList.toggle("on", x === v));
+  document.querySelectorAll("#topnav a").forEach(a => {
+    const active = a.getAttribute("href") === "#"+v;
+    a.classList.toggle("on", active);
+    if (active) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  });
+  if (v !== "peta" && S.playing) stopPlayback();
+  if (onShow[v]) onShow[v]();
+  document.querySelectorAll(`#v-${v} .js-plotly-plot`).forEach(p => { if (p.offsetWidth) Plotly.Plots.resize(p); });
+  if (v === "peta" && window.map) setTimeout(() => map.invalidateSize(), 50);
+}
+window.addEventListener("hashchange", () => show(location.hash.slice(1)));
+document.querySelectorAll(".tabs").forEach(t => t.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  t.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+  t.parentElement.querySelectorAll(".pane").forEach(p => p.classList.toggle("on", p.id === b.dataset.p));
+  t.parentElement.querySelectorAll(`#${b.dataset.p} .js-plotly-plot`).forEach(p => Plotly.Plots.resize(p));
+  document.dispatchEvent(new CustomEvent("tab", { detail:b.dataset.p }));
+}));
+
+// ====================================================================== colormap
+const CM = {
+  viridis:["#440154","#482878","#3e4989","#31688e","#26828e","#1f9e89","#35b779","#6ece58","#b5de2b","#fde725"],
+  deep:["#fdfecc","#b2e5c4","#6bc4c0","#4a9bbf","#4b72b0","#4b4e95","#3b3367","#281a2c"],
+  inferno:["#000004","#1b0c41","#4a0c6b","#781c6d","#a52c60","#cf4446","#ed6925","#fb9b06","#f7d13d","#fcffa4"],
+  twilight:["#e2d9e2","#9ebbc9","#6785be","#5e43a5","#421b45","#7a1d49","#b5534a","#d1977c","#e2d9e2"],
+  rdylbu:["#a50026","#d73027","#f46d43","#fdae61","#fee090","#e0f3f8","#abd9e9","#74add1","#4575b4","#313695"],
+  balance:["#18215e","#2a4fa0","#4a86c1","#a6c3dd","#f4f1ef","#e3a796","#cb6259","#a3262b","#5b0e1d"],
+  speed:["#fffdcd","#e0d777","#a5bf4a","#5fa538","#228a3c","#1d6b3d","#173c2b"]
+};
+const hex = h => [1,3,5].map(i => parseInt(h.slice(i,i+2),16));
+const CMRGB = Object.fromEntries(Object.entries(CM).map(([k,v]) => [k, v.map(hex)]));
+function cmap(name, t) { const s = CMRGB[name]; t = Math.min(1, Math.max(0, t)); const x = t*(s.length-1), i = Math.min(s.length-2, Math.floor(x)), w = x - i;
+  return [0,1,2].map(k => s[i][k]*(1-w) + s[i+1][k]*w); }
+const F_CLS = [[0.25,"#1f4e79","semidiurnal (F < 0,25)"],[1.5,"#5f9e6e","campuran, dominan semidiurnal"],[3,"#e0a030","campuran, dominan diurnal"],[Infinity,"#d1495b","diurnal (F > 3)"]];
+
+// ====================================================================== status global
+const S = { meta:null, L:{}, C:null, N:0, t:Date.now(), sel:null, axis:null, stations:[], playing:null, consLoading:null };
+
+async function loadGrid() {
+  const meta = await (await fetch("data/web/grid.json")).json();
+  const buf = await (await fetch("data/web/layers.bin")).arrayBuffer();
+  const N = meta.nx*meta.ny, a16 = new Int16Array(buf);
+  meta.layers.forEach((L, k) => { const a = new Float32Array(N);
+    for (let j = 0; j < N; j++) { const v = a16[k*N + j]; a[j] = v === -32768 ? NaN : v*L.scale; } S.L[L.id] = a; });
+  S.meta = meta; S.N = N;
+  try { const sm = await (await fetch("data/web/sla_bulanan.json")).json(), s16 = new Int16Array(await (await fetch("data/web/sla_bulanan.bin")).arrayBuffer());
+    const a = new Float32Array(s16.length); for (let j = 0; j < a.length; j++) a[j] = s16[j] === -32768 ? NaN : s16[j]*sm.scale; S.SLA = { meta:sm, arr:a }; } catch (e) { S.SLA = null; }
+  try { const em = await (await fetch("data/web/era5_bulanan.json")).json(), e16 = new Int16Array(await (await fetch("data/web/era5_bulanan.bin")).arrayBuffer());
+    const n = em.nx*em.ny*em.nt, E = { meta:em };
+    em.variabel.forEach((v, k) => { const a = new Float32Array(n), sc = em.skala[v]; for (let j = 0; j < n; j++) a[j] = e16[k*n + j]*sc.scale + sc.offset; E[v] = a; });
+    S.E = E; } catch (e) { S.E = null; }
+  try { const tm = await (await fetch("data/web/sst_bulanan.json")).json(), t16 = new Int16Array(await (await fetch("data/web/sst_bulanan.bin")).arrayBuffer());
+    const a = new Float32Array(t16.length); for (let j = 0; j < a.length; j++) a[j] = t16[j] === -32768 ? NaN : t16[j]*tm.scale + tm.offset; S.SST = { meta:tm, arr:a }; } catch (e) { S.SST = null; }
+  try { const fm = await (await fetch("data/web/sst_front.json")).json(), f16 = new Int16Array(await (await fetch("data/web/sst_front.bin")).arrayBuffer());
+    const n = fm.nx*fm.ny, F = { meta:fm }; fm.variabel.forEach((v, k) => { const a = new Float32Array(n); for (let j = 0; j < n; j++) a[j] = f16[k*n + j] === -32768 ? NaN : f16[k*n + j]*fm.skala[k]; F[v] = a; });
+    S.SF = F; } catch (e) { S.SF = null; }
+  try { const bm = await (await fetch("data/web/batnas.json")).json(), b16 = new Int16Array(await (await fetch("data/web/batnas.bin")).arrayBuffer());
+    const a = new Float32Array(b16.length); for (let j = 0; j < a.length; j++) a[j] = b16[j] === -32768 ? NaN : b16[j]*bm.scale; S.B = { meta:bm, arr:a }; } catch (e) { S.B = null; }
+}
+function loadCons() {
+  if (S.C) return Promise.resolve(S.C);
+  if (S.consLoading) return S.consLoading;
+  const N = S.N, keys = ["h_re","h_im","u_re","u_im","v_re","v_im"];
+  S.consLoading = Promise.all(S.meta.konstituen.map(async c => {
+    const response = await fetch(`data/web/con_${c.id}.bin`);
+    if (!response.ok) throw new Error(`Konstituen ${c.id.toUpperCase()} tidak tersedia.`);
+    const a16 = new Int16Array(await response.arrayBuffer());
+    if (a16.length !== N*keys.length) throw new Error(`Berkas ${c.id.toUpperCase()} tidak lengkap.`);
+    const o = { id:c.id };
+    keys.forEach((k, m) => { const a = new Float32Array(N), s = c.scale[k];
+      for (let j = 0; j < N; j++) { const v = a16[m*N + j]; a[j] = v === -32768 ? NaN : v*s; } o[k] = a; });
+    return o; })).then(r => (S.C = r)).catch(error => { S.consLoading = null; throw error; });
+  return S.consLoading;
+}
+// koreksi nodal + sudut fase (konvensi OTIS, tabel dari pyTMD)
+function astro(ms) {
+  const A = S.meta.astro, t = (ms - EPOCH)/864e5;
+  const x = (t - A.nodal_t0_hari)/A.nodal_dt_hari, n = A.pu_rad.length;
+  const i = Math.max(0, Math.min(n-2, Math.floor(x))), w = Math.max(0, Math.min(1, x - i));
+  return A.omega_rad_per_hari.map((om, c) => {
+    const pu = A.pu_rad[i][c]*(1-w) + A.pu_rad[i+1][c]*w, pf = A.pf[i][c]*(1-w) + A.pf[i+1][c]*w;
+    const th = om*t + A.phase0_rad[c] + pu; return [pf*Math.cos(th), pf*Math.sin(th)]; });
+}
+// prediksi pada satu sel: eta, u, v
+function predCell(j, ms) {
+  const ar = astro(ms); let e = 0, u = 0, v = 0;
+  S.C.forEach((C, c) => { const [fc, fs] = ar[c];
+    e += C.h_re[j]*fc - C.h_im[j]*fs; u += C.u_re[j]*fc - C.u_im[j]*fs; v += C.v_re[j]*fc - C.v_im[j]*fs; });
+  return [e, u, v];
+}
+function fieldAt(ms, kind) {
+  const ar = astro(ms), N = S.N, out = new Float32Array(N), U = kind === "spd" || kind === "uv" ? new Float32Array(N) : null, V = U ? new Float32Array(N) : null;
+  for (let j = 0; j < N; j++) {
+    if (kind === "eta") { let e = 0; for (let c = 0; c < S.C.length; c++) { const C = S.C[c]; e += C.h_re[j]*ar[c][0] - C.h_im[j]*ar[c][1]; } out[j] = e; }
+    else { let u = 0, v = 0; for (let c = 0; c < S.C.length; c++) { const C = S.C[c]; u += C.u_re[j]*ar[c][0] - C.u_im[j]*ar[c][1]; v += C.v_re[j]*ar[c][0] - C.v_im[j]*ar[c][1]; }
+      if (U) { U[j] = u; V[j] = v; }
+      out[j] = kind === "u" ? u : kind === "v" ? v : Math.hypot(u, v); }
+  }
+  return { val:out, U, V };
+}
+const cellOf = (lat, lon) => { const m = S.meta; const i = Math.round((lon - m.lon0)/m.dlon), r = Math.round((lat - m.lat0)/m.dlat);
+  return (i < 0 || r < 0 || i >= m.nx || r >= m.ny) ? -1 : r*m.nx + i; };
+const cellIn = (m, lat, lon) => { const i = Math.round((lon - m.lon0)/m.dlon), r = Math.round((lat - m.lat0)/m.dlat); return (i < 0 || r < 0 || i >= m.nx || r >= m.ny) ? -1 : r*m.nx + i; };
+function batnasNear(lat, lon) { const m = S.B.meta, j = cellIn(m, lat, lon); if (j < 0) return NaN; if (isFinite(S.B.arr[j])) return S.B.arr[j];
+  const r0 = Math.floor(j/m.nx), c0 = j % m.nx; for (let R = 1; R <= 4; R++) for (let r = r0-R; r <= r0+R; r++) for (let c = c0-R; c <= c0+R; c++) {
+    if (r < 0 || c < 0 || r >= m.ny || c >= m.nx) continue; const v = S.B.arr[r*m.nx + c]; if (isFinite(v)) return v; } return NaN; }
+const llOf = (j) => { const m = S.meta; return [m.lat0 + Math.floor(j/m.nx)*m.dlat, m.lon0 + (j % m.nx)*m.dlon]; };
+function nearestWet(j) {
+  const m = S.meta, ok = k => isFinite(S.L.uhat_m2[k]);
+  if (j >= 0 && ok(j)) return j; if (j < 0) return -1;
+  const r0 = Math.floor(j/m.nx), c0 = j % m.nx;
+  for (let R = 1; R <= 8; R++) { let best = -1, bd = 1e9;
+    for (let r = r0-R; r <= r0+R; r++) for (let c = c0-R; c <= c0+R; c++) {
+      if (r < 0 || c < 0 || r >= m.ny || c >= m.nx) continue; const k = r*m.nx + c; const d = (r-r0)**2 + (c-c0)**2;
+      if (ok(k) && d < bd) { bd = d; best = k; } }
+    if (best >= 0) return best; }
+  return -1;
+}
+
+// Bandingkan dua hari kalender WIB secara interaktif pada sel dan ambang yang dipilih.
+let h8Filter = "all";
+async function drawH8(gridReady) {
+  const result = $("h8Result");
+  try {
+    await gridReady;
+    if (!S.meta) throw new Error("Grid TPXO10 tidak tersedia.");
+    await loadCons();
+
+    const locs = S.locations && S.locations.length ? S.locations : [["Dumai", ...DUMAI_POINT]];
+    const locSel = $("h8Loc");
+    if (locSel && locSel.options.length !== locs.length) {
+      const prev = locSel.value || "0";
+      locSel.innerHTML = locs.map(([name], i) => `<option value="${i}">${i === 0 ? "Dumai (bawaan H8)" : name}</option>`).join("");
+      locSel.value = locs[+prev] ? prev : "0";
+    }
+
+    const [firstLim, lastLim] = dateLimits();
+    const minDay = isoWIB(firstLim).slice(0, 10), maxDay = isoWIB(lastLim).slice(0, 10);
+    ["h8DateA", "h8DateB"].forEach(id => {
+      const inp = $(id);
+      inp.min = minDay; inp.max = maxDay;
+      if (!inp.value || inp.value < minDay || inp.value > maxDay) inp.value = id === "h8DateA" ? "2026-12-24" : "2026-12-31";
+    });
+
+    const locIdx = Math.max(0, Math.min(locs.length - 1, +(locSel?.value || 0)));
+    const [locName, ptLat, ptLon] = locs[locIdx];
+    const j = nearestWet(cellOf(ptLat, ptLon));
+    if (j < 0) throw new Error(`Sel laut untuk ${locName} tidak ditemukan.`);
+
+    const [lat, lon] = llOf(j);
+    const threshold = +($("h8Th")?.value || 0.25);
+    const minDur = +($("h8MinDur")?.value || 0);
+    $("h8ThOut").textContent = `${f(threshold)} m/s (${f(threshold / 0.514444, 1)} knot)`;
+
+    const dayMinutes = 1440, minuteMs = 60000;
+    const fmtShortDate = iso => {
+      const [y, m, d] = iso.split("-");
+      return `${d}/${m}/${y.slice(2)}`;
+    };
+
+    const evalDay = (tag, baseLabel, date) => {
+      const start = Date.parse(`${date}T00:00:00+07:00`);
+      const windows = [], speeds = [], elevs = [], times = [];
+      let first = null, maxSpeed = -Infinity, minElevation = Infinity, high = { elevation: -Infinity };
+      for (let minute = 0; minute <= dayMinutes; minute++) {
+        const [elevation, u, v] = predCell(j, start + minute * minuteMs), speed = Math.hypot(u, v);
+        if (!Number.isFinite(elevation) || !Number.isFinite(speed)) throw new Error(`Prediksi di sel ${locName} tidak lengkap.`);
+        if (minute % 10 === 0) {
+          times.push(`${pad(Math.floor(minute / 60))}:${pad(minute % 60)}`);
+          speeds.push(speed);
+          elevs.push(elevation);
+        }
+        if (minute === dayMinutes) break;
+        maxSpeed = Math.max(maxSpeed, speed);
+        minElevation = Math.min(minElevation, elevation);
+        if (elevation > high.elevation) high = { minute, elevation, speed };
+        if (speed < threshold && first === null) first = minute;
+        if (speed >= threshold && first !== null) {
+          windows.push([first, minute]);
+          first = null;
+        }
+      }
+      if (first !== null) windows.push([first, dayMinutes]);
+
+      const winMeta = windows.map(([from, to]) => {
+        const dur = to - from;
+        const mid = Math.floor((from + to) / 2);
+        const [ePrev] = predCell(j, start + Math.max(0, mid - 5) * minuteMs);
+        const [eMid] = predCell(j, start + mid * minuteMs);
+        const [eNext] = predCell(j, start + Math.min(dayMinutes, mid + 5) * minuteMs);
+        const rising = eNext - ePrev >= 0;
+        return { tag, baseLabel, date, from, to, dur, rising, midElev: eMid, midMs: start + mid * minuteMs };
+      });
+
+      const qualifying = winMeta.filter(w => w.dur >= minDur);
+      const total = winMeta.reduce((acc, w) => acc + w.dur, 0);
+      const filteredTotal = qualifying.reduce((acc, w) => acc + w.dur, 0);
+      return { tag, baseLabel, date, shortDate: fmtShortDate(date), windows: winMeta, qualifying, total, filteredTotal, maxSpeed, high, range: high.elevation - minElevation, times, speeds, elevs };
+    };
+
+    const dateA = $("h8DateA").value, dateB = $("h8DateB").value;
+    const isDefaultDates = dateA === "2026-12-24" && dateB === "2026-12-31";
+    const cases = [
+      evalDay("A", isDefaultDates ? "Purnama" : "Hari A", dateA),
+      evalDay("B", isDefaultDates ? "Perbani" : "Hari B", dateB)
+    ];
+    const [caseA, caseB] = cases;
+    const clock = minute => `${pad(Math.floor(minute / 60))}:${pad(minute % 60)}`;
+    const duration = minutes => `${Math.floor(minutes / 60)} jam ${minutes % 60} menit`;
+
+    const diffTotal = caseB.filteredTotal - caseA.filteredTotal;
+    const diffStr = diffTotal === 0 ? "sama panjang" : `${diffTotal > 0 ? "+" : "−"}${duration(Math.abs(diffTotal))} saat ${caseB.baseLabel}`;
+
+    const metricsHtml = `<div class="h8Metrics">
+      <div class="h8Stat"><div class="l">Tunggang pasut</div><div class="v">${f(caseA.range)} / ${f(caseB.range)} m</div><div class="s">${caseA.baseLabel} vs ${caseB.baseLabel}</div></div>
+      <div class="h8Stat"><div class="l">Arus puncak</div><div class="v">${f(caseA.maxSpeed)} / ${f(caseB.maxSpeed)} m/s</div><div class="s">${caseA.maxSpeed > caseB.maxSpeed ? `${caseA.baseLabel} lebih kuat ${f(caseA.maxSpeed - caseB.maxSpeed)} m/s` : `${caseB.baseLabel} lebih kuat ${f(caseB.maxSpeed - caseA.maxSpeed)} m/s`}</div></div>
+      <div class="h8Stat"><div class="l">Total arus lemah${minDur ? ` (≥${minDur/60}j)` : ""}</div><div class="v">${f(caseA.filteredTotal / 60, 1)} / ${f(caseB.filteredTotal / 60, 1)} jam</div><div class="s">${diffStr}</div></div>
+      <div class="h8Stat"><div class="l">Jendela memenuhi syarat</div><div class="v">${caseA.qualifying.length} / ${caseB.qualifying.length}</div><div class="s">Ambang &lt; ${f(threshold)} m/s</div></div>
+    </div>`;
+
+    const summaries = cases.map(({ tag, baseLabel, shortDate, filteredTotal, maxSpeed, high, range }) =>
+      `<tr><th scope="row"><span class="chip ${tag === "A" ? "warn" : "n"}">${baseLabel}</span> · ${shortDate}</th><td class="n">${f(range)} m</td><td class="n">${f(maxSpeed)} m/s</td><td class="n">${duration(filteredTotal)}</td><td class="n">${clock(high.minute)} (${f(high.speed)} m/s)</td></tr>`).join("");
+
+    const shownCases = h8Filter === "A" ? [caseA] : h8Filter === "B" ? [caseB] : cases;
+    const windowRows = shownCases.map(c => c.qualifying.length ? c.qualifying.map(w =>
+      `<tr>
+        <th scope="row"><span class="chip ${w.tag === "A" ? "warn" : "n"}">${w.baseLabel}</span></th>
+        <td class="n">${clock(w.from)}–${clock(w.to)}</td>
+        <td class="n">${duration(w.dur)}<span class="wbar" style="width:${Math.min(110, Math.max(6, w.dur / 3))}px"></span></td>
+        <td>${w.rising ? "naik" : "turun"}, ${f(w.midElev)} m</td>
+        <td class="n"><button type="button" class="btn btnSm" data-h8-jump="${w.midMs}">Buka di Peta</button></td>
+      </tr>`).join("") :
+      `<tr><th scope="row"><span class="chip ${c.tag === "A" ? "warn" : "n"}">${c.baseLabel}</span></th><td colspan="4" class="note">Tidak ada jendela dengan durasi ${minDur ? `≥ ${minDur / 60} jam ` : ""}di bawah ${f(threshold)} m/s.</td></tr>`).join("");
+
+    result.innerHTML = `<p class="note">Simulasi 00:00–24:00 WIB pada sel TPXO10 terdekat dari <b>${locName}</b> (${f(lat,3)}° LU, ${f(lon,3)}° BT). Disampel tiap menit · ambang &lt; ${f(threshold)} m/s${minDur ? ` · durasi ≥ ${minDur / 60} jam` : ""}.</p>
+      ${metricsHtml}
+      <div id="h8Plot" class="plot" style="min-height:420px;margin-bottom:18px"></div>
+      <div class="tbl"><table><thead><tr><th scope="col">Hari uji</th><th scope="col">Tunggang pasut</th><th scope="col">Arus puncak</th><th scope="col">Total arus lemah</th><th scope="col">Muka air tertinggi WIB (arus saat itu)</th></tr></thead><tbody>${summaries}</tbody></table></div>
+      <div class="h8FilterBar">
+        <h3>Jendela arus lemah</h3>
+        <div class="h8FilterGroup" role="group" aria-label="Filter hari jendela">
+          <button type="button" class="btn${h8Filter === "all" ? " on" : ""}" data-h8-filter="all">Semua</button>
+          <button type="button" class="btn${h8Filter === "A" ? " on" : ""}" data-h8-filter="A">${caseA.baseLabel}</button>
+          <button type="button" class="btn${h8Filter === "B" ? " on" : ""}" data-h8-filter="B">${caseB.baseLabel}</button>
+        </div>
+      </div>
+      <div class="tbl"><table><thead><tr><th scope="col">Hari uji</th><th scope="col">Mulai–selesai (WIB)</th><th scope="col">Durasi</th><th scope="col">Kondisi air</th><th scope="col">Peta</th></tr></thead><tbody>${windowRows}</tbody></table></div>`;
+
+    Plotly.react("h8Plot", [
+      { x: caseA.times, y: caseA.speeds, name: `${caseA.baseLabel} (${caseA.shortDate})`, line: { color: PAL[1], width: 2.2 }, hovertemplate: `${caseA.baseLabel} %{x} WIB<br>%{y:.2f} m/s<extra></extra>` },
+      { x: caseB.times, y: caseB.speeds, name: `${caseB.baseLabel} (${caseB.shortDate})`, line: { color: PAL[0], width: 2.2 }, hovertemplate: `${caseB.baseLabel} %{x} WIB<br>%{y:.2f} m/s<extra></extra>` },
+      { x: caseA.times, y: caseA.elevs, name: `Elevasi ${caseA.baseLabel}`, line: { color: PAL[1], width: 1.8, dash: "dot" }, xaxis: "x2", yaxis: "y2", showlegend: false, hovertemplate: `${caseA.baseLabel} %{x} WIB<br>%{y:.2f} m<extra></extra>` },
+      { x: caseB.times, y: caseB.elevs, name: `Elevasi ${caseB.baseLabel}`, line: { color: PAL[0], width: 1.8, dash: "dot" }, xaxis: "x2", yaxis: "y2", showlegend: false, hovertemplate: `${caseB.baseLabel} %{x} WIB<br>%{y:.2f} m<extra></extra>` }
+    ], LAY({
+      height: 430,
+      grid: { rows: 2, columns: 1, pattern: "independent", roworder: "top to bottom" },
+      margin: { t: 42, l: 55, r: 20, b: 48 },
+      legend: { orientation: "h", y: 1.12 },
+      yaxis: { title: "Kelajuan arus (m/s)", gridcolor: "#ebebeb", zerolinecolor: "#c4c4c4", rangemode: "tozero" },
+      yaxis2: { title: "Elevasi pasut (m)", gridcolor: "#ebebeb", zerolinecolor: "#c4c4c4" },
+      xaxis: { nticks: 9, showticklabels: false },
+      xaxis2: { title: "Jam (WIB)", nticks: 9 },
+      shapes: [{ type: "line", xref: "paper", x0: 0, x1: 1, yref: "y", y0: threshold, y1: threshold, line: { color: "#0b7a56", width: 1.5, dash: "dash" } }],
+      annotations: [{ x: 1, xref: "paper", y: threshold, yref: "y", text: `Ambang ${f(threshold)} m/s`, showarrow: false, xanchor: "right", yanchor: "bottom", font: { size: 11, color: "#0b7a56" } }]
+    }), CFG);
+
+    result.querySelectorAll("[data-h8-filter]").forEach(btn => {
+      btn.onclick = () => { h8Filter = btn.dataset.h8Filter; drawH8(gridReady); };
+    });
+    result.querySelectorAll("[data-h8-jump]").forEach(btn => {
+      btn.onclick = async () => {
+        const ms = +btn.dataset.h8Jump;
+        location.hash = "peta";
+        await new Promise(r => setTimeout(r, 120));
+        await selectPoint(ptLat, ptLon, locName, true);
+        map.setView([ptLat, ptLon], 9);
+        setTime(ms);
+        await useLayer("spd");
+        showInspector("tide");
+      };
+    });
+
+    if (!result._wired) {
+      result._wired = true;
+      ["h8Loc", "h8DateA", "h8DateB", "h8MinDur"].forEach(id => $(id).addEventListener("change", () => drawH8(gridReady)));
+      $("h8Th").addEventListener("input", () => drawH8(gridReady));
+      $("h8Reset").onclick = () => {
+        $("h8Loc").value = "0";
+        $("h8DateA").value = "2026-12-24";
+        $("h8DateB").value = "2026-12-31";
+        $("h8Th").value = "0.25";
+        $("h8MinDur").value = "0";
+        h8Filter = "all";
+        drawH8(gridReady);
+      };
+    }
+
+    const durFilterTxt = minDur ? ` dengan durasi minimal ${minDur / 60} jam` : "";
+    $("h8Answer").textContent = `Di ${locName} (ambang < ${f(threshold)} m/s${durFilterTxt}), model memperkirakan total jendela aman ${duration(caseA.filteredTotal)} (${caseA.qualifying.length} jendela) pada ${caseA.baseLabel} ${caseA.shortDate} dan ${duration(caseB.filteredTotal)} (${caseB.qualifying.length} jendela) pada ${caseB.baseLabel} ${caseB.shortDate}. Gunakan tombol "Buka di Peta" pada salah satu baris untuk langsung memeriksa peta arus dan kalender pasang surut pada jam tersebut.`;
+  } catch (error) {
+    result.textContent = `Perbandingan H8 gagal dimuat. ${error.message}`;
+  }
+}
+
+// ====================================================================== definisi layer
+const LAYERS = {
+  spd:{ t:"Kelajuan arus pasut", unit:"m/s", cm:"speed", dyn:"spd" },
+  eta:{ t:"Elevasi pasut", unit:"m", cm:"balance", dyn:"eta" },
+  tide_u:{ t:"Arus pasut · komponen timur", unit:"m/s", cm:"balance", dyn:"u" },
+  tide_v:{ t:"Arus pasut · komponen utara", unit:"m/s", cm:"balance", dyn:"v" },
+  sla:{ t:"Anomali muka laut", unit:"m", cm:"balance", rng:[-0.25,0.25], grid:"sla" },
+  sstm:{ t:"Suhu permukaan laut (SST)", unit:"°C", cm:"inferno", rng:[27,31.5], grid:"sstm" },
+  wind:{ t:"Angin 10 m", unit:"m/s", cm:"viridis", rng:[0,8], grid:"era5" },
+  wind_u:{ t:"Angin 10 m · komponen timur", unit:"m/s", cm:"balance", rng:[-8,8], grid:"era5", v:"u10" },
+  wind_v:{ t:"Angin 10 m · komponen utara", unit:"m/s", cm:"balance", rng:[-8,8], grid:"era5", v:"v10" },
+  mslp:{ t:"Tekanan muka laut", unit:"hPa", cm:"balance", rng:[1006,1014], grid:"era5", v:"msl" },
+  ff_semua:{ t:"Frekuensi front SST · semua musim", unit:"% hari", cm:"inferno", rng:[0,40], grid:"sstf", v:"frek_semua" },
+  ff_djf:{ t:"Frekuensi front SST · DJF", unit:"% hari", cm:"inferno", rng:[0,40], grid:"sstf", v:"frek_DJF" },
+  ff_jja:{ t:"Frekuensi front SST · JJA", unit:"% hari", cm:"inferno", rng:[0,40], grid:"sstf", v:"frek_JJA" },
+  uhat_m2:{ t:"Amplitudo arus M2", unit:"m/s", cm:"inferno", auto:[0,0.99] },
+  amp_m2:{ t:"Amplitudo elevasi M2", unit:"m", cm:"viridis", auto:[0,0.99] },
+  amp_s2:{ t:"Amplitudo elevasi S2", unit:"m", cm:"viridis", auto:[0,0.99] },
+  amp_k1:{ t:"Amplitudo elevasi K1", unit:"m", cm:"viridis", auto:[0,0.99] },
+  amp_o1:{ t:"Amplitudo elevasi O1", unit:"m", cm:"viridis", auto:[0,0.99] },
+  pha_m2:{ t:"Fase M2", unit:"°", cm:"twilight", rng:[0,360], cot:true },
+  pha_s2:{ t:"Fase S2", unit:"°", cm:"twilight", rng:[0,360], cot:true },
+  pha_k1:{ t:"Fase K1", unit:"°", cm:"twilight", rng:[0,360], cot:true },
+  pha_o1:{ t:"Fase O1", unit:"°", cm:"twilight", rng:[0,360], cot:true },
+  F:{ t:"Tipe pasut (Formzahl F)", unit:"", cls:true },
+  S:{ t:"Simpson–Hunter · kedalaman TPXO", unit:"", cm:"rdylbu", rng:[1,4.5] },
+  S_batnas:{ t:"Simpson–Hunter · kedalaman BATNAS", unit:"", cm:"rdylbu", rng:[1,4.5], source:"TPXO10 + BATNAS" },
+  batnas:{ t:"Batimetri BATNAS", unit:"m", cm:"deep", rng:[0,200], grid:"batnas" },
+  hz:{ t:"Batimetri TPXO", unit:"m", cm:"deep", auto:[0,0.98] },
+  hz_batnas:{ t:"Batimetri BATNAS pada grid TPXO", unit:"m", cm:"deep", auto:[0,0.98], source:"BATNAS" }
+};
+const LAYER_GROUPS = {
+  tide:"Prediksi pasut", month:"Arsip bulanan", season:"Komposit musim", static:"Karakteristik dan kedalaman"
+};
+const LAYER_SOURCES = { sla:"CMEMS DUACS", sstm:"OSTIA", era5:"ERA5", sstf:"OSTIA", batnas:"BATNAS" };
+const MONTH_LABELS = new Intl.DateTimeFormat("id-ID", { month:"long", year:"numeric", timeZone:"UTC" });
+const atlasData = D => ({ sla:S.SLA, sstm:S.SST, era5:S.E, sstf:S.SF, batnas:S.B })[D.grid];
+const layerMode = D => D.dyn ? "tide" : atlasData(D)?.meta.bulan ? "month" : D.grid === "sstf" ? "season" : "static";
+const layerSource = D => D.source || LAYER_SOURCES[D.grid] || "TPXO10";
+const availableLayer = (id, D) => D.grid ? !!atlasData(D) : !!(D.dyn || S.L[id]);
+const localMidnight = time => Date.parse(isoWIB(time).slice(0, 10) + "T00:00:00+07:00");
+const monthText = month => MONTH_LABELS.format(new Date(month + "-01T00:00:00Z"));
+const placeText = (lat, lon) => `${f(Math.abs(lat),3)}° ${lat < 0 ? "LS" : "LU"} · ${f(Math.abs(lon),3)}° ${lon < 0 ? "BB" : "BT"}`;
+const gridBounds = m => [[m.lat0 - m.dlat/2, m.lon0 - m.dlon/2], [m.lat0 + (m.ny-0.5)*m.dlat, m.lon0 + (m.nx-0.5)*m.dlon]];
+const dateLimits = () => {
+  const a = S.meta.astro;
+  const from = EPOCH + a.nodal_t0_hari*864e5;
+  return [from, from + (a.pf.length-1)*a.nodal_dt_hari*864e5];
+};
+
+function filterLayers(query = "") {
+  const active = $("lay").value || "spd";
+  const keyword = query.trim().toLocaleLowerCase("id-ID");
+  const groups = Object.fromEntries(Object.keys(LAYER_GROUPS).map(key => [key, []]));
+  const items = Object.fromEntries(Object.keys(LAYER_GROUPS).map(key => [key, []]));
+  let matches = 0;
+  for (const [id, D] of Object.entries(LAYERS)) {
+    if (!availableLayer(id, D)) continue;
+    const mode = layerMode(D);
+    const found = `${D.t} ${layerSource(D)} ${LAYER_GROUPS[mode]}`.toLocaleLowerCase("id-ID").includes(keyword);
+    if (!found && id !== active) continue;
+    if (found) matches++;
+    groups[mode].push(`<option value="${id}">${D.t}</option>`);
+    if (found || !keyword) {
+      const unit = D.unit ? `<span class="layerItemUnit">${D.unit}</span>` : "";
+      items[mode].push(`<button type="button" class="layerItem${id === active ? " on" : ""}" role="option" aria-selected="${id === active}" data-layer="${id}"><span>${D.t}</span>${unit}</button>`);
+    }
+  }
+  $("lay").innerHTML = Object.entries(groups).filter(([, options]) => options.length)
+    .map(([mode, options]) => `<optgroup label="${LAYER_GROUPS[mode]}">${options.join("")}</optgroup>`).join("");
+  $("layerList").innerHTML = Object.entries(items).filter(([, buttons]) => buttons.length)
+    .map(([mode, buttons]) => `<div><div class="layerGroupTitle">${LAYER_GROUPS[mode]}</div><div class="layerGroupItems">${buttons.join("")}</div></div>`).join("");
+  if (availableLayer(active, LAYERS[active])) $("lay").value = active;
+  $("layerCount").textContent = keyword ? (matches ? `${matches} layer cocok` : "Tidak ada layer yang cocok") : "";
+}
+
+function archiveSlice(D, month) {
+  const data = atlasData(D), m = data.meta, n = m.nx*m.ny, k = m.bulan.indexOf(month);
+  const offset = k*n;
+  const part = values => values.subarray(offset, offset+n);
+  return D.grid !== "era5" ? { scalar:part(data.arr) } :
+    D.v ? { scalar:part(data[D.v]) } : { u:part(data.u10), v:part(data.v10) };
+}
+
+function archiveValue(D, month, j) {
+  const a = archiveSlice(D, month);
+  return a.scalar ? a.scalar[j] : Math.hypot(a.u[j], a.v[j]);
+}
+
+function dynamicValue(D, eta, u, v) {
+  if (D.dyn === "eta") return eta;
+  if (D.dyn === "u") return u;
+  if (D.dyn === "v") return v;
+  return Math.hypot(u, v);
+}
+
+function syncTimeline() {
+  const id = $("lay").value, D = LAYERS[id], mode = layerMode(D);
+  const animated = mode === "tide" || mode === "month";
+  $("mapTimeline").classList.toggle("isStatic", mode === "static");
+  $("timeControls").hidden = !animated;
+  $("forecastControls").hidden = mode !== "tide";
+  $("slaWrap").hidden = mode !== "month";
+  $("seasonControls").hidden = mode !== "season";
+  $("tgVec").disabled = mode !== "tide";
+  $("timeLabel").textContent = { tide:"Prediksi pasut · WIB", month:"Arsip bulanan", season:"Komposit front SST", static:"Layer statis" }[mode];
+  $("mapLayerTitle").textContent = D.t;
+  $("layerMeta").innerHTML = [layerSource(D), LAYER_GROUPS[mode], D.unit].filter(Boolean).map(t => `<span>${t}</span>`).join("");
+  document.querySelectorAll("#layerList .layerItem").forEach(btn => {
+    const active = btn.dataset.layer === id;
+    btn.classList.toggle("on", active);
+    btn.setAttribute("aria-selected", active);
+  });
+  const slider = $("timeScrub");
+  if (mode === "tide") {
+    slider.max = 143;
+    slider.value = Math.floor((S.t - localMidnight(S.t))/6e5);
+    $("timeStamp").textContent = isoWIB(S.t);
+    slider.setAttribute("aria-valuetext", `${isoWIB(S.t)} WIB`);
+    const [first, last] = dateLimits();
+    $("tIn").min = isoWIB(first).replace(" ", "T");
+    $("tIn").max = isoWIB(last).replace(" ", "T");
+    $("tBack").disabled = S.t <= first;
+    $("tFwd").disabled = S.t >= last;
+    $("timeNote").textContent = "Geser untuk waktu dalam satu hari. Pilih tanggal untuk berpindah hari.";
+  } else if (mode === "month") {
+    const months = atlasData(D).meta.bulan, picker = $("slaMon");
+    picker.min = months[0]; picker.max = months.at(-1);
+    if (!months.includes(picker.value)) picker.value = picker.value > picker.max ? picker.max : picker.min;
+    slider.max = months.length-1;
+    slider.value = months.indexOf(picker.value);
+    $("timeStamp").textContent = monthText(picker.value);
+    slider.setAttribute("aria-valuetext", monthText(picker.value));
+    $("tBack").disabled = +slider.value === 0;
+    $("tFwd").disabled = +slider.value === +slider.max;
+    $("timeNote").textContent = `${monthText(months[0])} – ${monthText(months.at(-1))}`;
+  } else if (mode === "season") {
+    $("timeStamp").textContent = "OSTIA · 2007–2012";
+    $("timeNote").textContent = "Persentase hari dengan front. DJF = Des–Feb · JJA = Jun–Agu.";
+    document.querySelectorAll("[data-season]").forEach(button => {
+      const active = button.dataset.season === id;
+      button.classList.toggle("on", active);
+      button.setAttribute("aria-pressed", active);
+    });
+  } else {
+    $("timeStamp").textContent = layerSource(D);
+    $("timeNote").textContent = "Nilai layer ini tetap saat waktu berubah.";
+  }
+}
+
+function stopPlayback() {
+  clearInterval(S.playing);
+  S.playing = null;
+  $("play").innerHTML = IC.play + " Putar";
+  $("play").setAttribute("aria-pressed", "false");
+}
+
+function useLayer(id) {
+  if (!LAYERS[id] || !availableLayer(id, LAYERS[id])) return;
+  stopPlayback();
+  if (![...$("lay").options].some(option => option.value === id)) {
+    $("laySearch").value = "";
+    filterLayers();
+  }
+  $("lay").value = id;
+  return render();
+}
+function rangeOf(id, arr) { const D = LAYERS[id]; if (D.rng) return D.rng;
+  if (D.cache) return D.cache;
+  const v = Array.from(arr).filter(isFinite).sort((a,b)=>a-b); const q = p => v[Math.floor(p*(v.length-1))];
+  return (D.cache = [D.auto ? q(D.auto[0]) : v[0], D.auto ? q(D.auto[1]) : v[v.length-1]]); }
+
+// ====================================================================== render raster
+let map, rasOv, vecOv, bounds, curField = null, renderRevision = 0;
+const cv1 = document.createElement("canvas"), cv4 = document.createElement("canvas"), SC = 4;
+async function render() {
+  const id = $("lay").value, D = LAYERS[id];
+  if (!D || !availableLayer(id, D)) return;
+  const revision = ++renderRevision;
+  const data = atlasData(D), m = data?.meta || S.meta, mode = layerMode(D);
+  syncTimeline();
+  const month = $("slaMon").value, tideVectors = $("tgVec").checked && mode === "tide";
+  let arr, U, V, rng;
+  if (D.dyn) {
+    try { await loadCons(); } catch (error) {
+      if (revision === renderRevision) toast(`Prediksi pasut gagal dimuat. ${error.message}`);
+      return;
+    }
+  }
+  if (revision !== renderRevision) return;
+  if (D.dyn) {
+    const field = fieldAt(S.t, D.dyn);
+    arr = field.val; U = field.U; V = field.V;
+    const scale = D.dyn === "eta" ? Math.ceil(rangeOf("amp_m2", S.L.amp_m2)[1]*15)/10 : Math.max(0.5, rangeOf("uhat_m2", S.L.uhat_m2)[1]*1.4);
+    rng = [D.dyn === "spd" ? 0 : -scale, scale];
+  } else if (mode === "month") {
+    const a = archiveSlice(D, month);
+    arr = a.scalar || Float32Array.from(a.u, (u, j) => Math.hypot(u, a.v[j]));
+    rng = D.rng;
+  } else if (D.grid) { arr = data.arr || data[D.v]; rng = D.rng; }
+  else { arr = S.L[id]; rng = D.cls ? null : rangeOf(id, arr); }
+  curField = { arr, rng, id, m };
+
+  const bnd = gridBounds(m);
+  S.coverage.setBounds(bnd);
+  // ---- raster 1x
+  cv1.width = m.nx; cv1.height = m.ny; const ctx = cv1.getContext("2d"), img = ctx.createImageData(m.nx, m.ny);
+  for (let r = 0; r < m.ny; r++) for (let c = 0; c < m.nx; c++) {
+    const j = r*m.nx + c, v = arr[j], p = ((m.ny-1-r)*m.nx + c)*4;
+    if (!isFinite(v)) { img.data[p+3] = 0; continue; }
+    let rgb;
+    if (D.cls) rgb = hex(F_CLS.find(x => v < x[0])[1]);
+    else if (D.cm === "twilight") rgb = cmap("twilight", ((v % 360)+360)%360/360);
+    else rgb = cmap(D.cm, (v - rng[0])/(rng[1]-rng[0]));
+    img.data[p] = rgb[0]; img.data[p+1] = rgb[1]; img.data[p+2] = rgb[2]; img.data[p+3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  if (!rasOv) rasOv = L.imageOverlay(cv1.toDataURL(), bnd, { opacity:+$("opa").value, className:"ras" }).addTo(map);
+  else { rasOv.setUrl(cv1.toDataURL()); rasOv.setBounds(L.latLngBounds(bnd)); }
+  // ---- overlay 4x: kotidal, front, vektor, elips
+  if (D.grid) arr = null;
+  { const m = S.meta;
+  cv4.width = m.nx*SC; cv4.height = m.ny*SC; const g = cv4.getContext("2d"); g.clearRect(0,0,cv4.width,cv4.height);
+  const X = c => (c+0.5)*SC, Y = r => (m.ny-1-r+0.5)*SC;
+  const edges = (test, color, w) => { g.strokeStyle = color; g.lineWidth = w; g.beginPath();
+    for (let r = 0; r < m.ny; r++) for (let c = 0; c < m.nx; c++) { const j = r*m.nx + c;
+      if (c+1 < m.nx && test(j, j+1)) { g.moveTo((c+1)*SC, (m.ny-1-r)*SC); g.lineTo((c+1)*SC, (m.ny-r)*SC); }
+      if (r+1 < m.ny && test(j, j+m.nx)) { g.moveTo(c*SC, (m.ny-1-r)*SC); g.lineTo((c+1)*SC, (m.ny-1-r)*SC); } }
+    g.stroke(); };
+  if (D.cot) edges((a,b) => { const x = arr[a], y = arr[b]; return isFinite(x) && isFinite(y) && Math.abs(x-y) < 180 && Math.floor(x/30) !== Math.floor(y/30); }, "rgba(20,32,46,.75)", 1.2);
+  if ($("tgFront").checked && (!D.grid || D.grid === "sstf" || D.grid === "sstm")) { const th = +$("sth").value, Sx = S.L.S;
+    edges((a,b) => isFinite(Sx[a]) && isFinite(Sx[b]) && (Sx[a]-th)*(Sx[b]-th) < 0, "#111", 2.4);
+    edges((a,b) => isFinite(Sx[a]) && isFinite(Sx[b]) && (Sx[a]-th)*(Sx[b]-th) < 0, "#fff", 0.9); }
+  const step = 5;
+  if ($("tgEll").checked) { g.strokeStyle = "rgba(20,32,46,.85)"; g.lineWidth = 1;
+    const mx = rangeOf("uhat_m2", S.L.uhat_m2)[1];
+    for (let r = 2; r < m.ny; r += step) for (let c = 2; c < m.nx; c += step) { const j = r*m.nx + c, a = S.L.uhat_m2[j];
+      if (!isFinite(a)) continue; const s = 2.3*SC*step/2/mx;
+      g.beginPath(); g.ellipse(X(c), Y(r), Math.max(0.5,a*s), Math.max(0.3,Math.abs(S.L.emin_m2[j])*s), -S.L.einc_m2[j]*RAD, 0, 2*Math.PI); g.stroke(); } }
+  if (id === "wind") { const em = S.E.meta, k = Math.max(0, em.bulan.indexOf($("slaMon").value)), n = em.nx*em.ny;
+    const u = S.E.u10.subarray(k*n, (k+1)*n), v = S.E.v10.subarray(k*n, (k+1)*n);
+    g.fillStyle = g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = 1.6;
+    for (let r = 0; r < em.ny; r++) for (let c = 0; c < em.nx; c++) { const j = r*em.nx + c, sp = Math.hypot(u[j], v[j]); if (sp < 0.2) continue;
+      const lo = em.lon0 + c*em.dlon, la = em.lat0 + r*em.dlat;
+      const xc = ((lo - m.lon0)/m.dlon + 0.5)*SC, yc = (m.ny - 1 - (la - m.lat0)/m.dlat + 0.5)*SC, L_ = Math.min(1, sp/8)*26;
+      const dx = u[j]/sp*L_, dy = -v[j]/sp*L_, x0 = xc - dx/2, y0 = yc - dy/2, x1 = x0 + dx, y1 = y0 + dy, ang = Math.atan2(dy, dx);
+      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+      g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 - 6*Math.cos(ang-0.45), y1 - 6*Math.sin(ang-0.45)); g.lineTo(x1 - 6*Math.cos(ang+0.45), y1 - 6*Math.sin(ang+0.45)); g.closePath(); g.fill(); } }
+  if (tideVectors) {
+    if (!U) { const r = fieldAt(S.t, "spd"); U = r.U; V = r.V; }
+    const mx = Math.max(0.5, rangeOf("uhat_m2", S.L.uhat_m2)[1]*1.4), Lmax = SC*step*1.05;
+    g.fillStyle = g.strokeStyle = "rgba(10,20,30,.9)"; g.lineWidth = 1.3;
+    for (let r = 2; r < m.ny; r += step) for (let c = 2; c < m.nx; c += step) { const j = r*m.nx + c; if (!isFinite(U[j])) continue;
+      const sp = Math.hypot(U[j], V[j]); if (sp < 0.02) continue; const L_ = Math.min(1, sp/mx)*Lmax;
+      const dx = U[j]/sp*L_, dy = -V[j]/sp*L_, x0 = X(c) - dx/2, y0 = Y(r) - dy/2, x1 = x0 + dx, y1 = y0 + dy, ang = Math.atan2(dy, dx);
+      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+      g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 - 5*Math.cos(ang-0.45), y1 - 5*Math.sin(ang-0.45)); g.lineTo(x1 - 5*Math.cos(ang+0.45), y1 - 5*Math.sin(ang+0.45)); g.closePath(); g.fill(); } }
+  if (!vecOv) vecOv = L.imageOverlay(cv4.toDataURL(), bounds, { interactive:false }).addTo(map);
+  else vecOv.setUrl(cv4.toDataURL()); }
+  drawLegend(id, rng);
+  drawLayerPoint();
+  saveUrl();
+}
+function drawLegend(id, rng) {
+  const D = LAYERS[id], el = $("legend");
+  if (D.cls) { el.innerHTML = `<div class="cls">${F_CLS.map(x => `<div><span style="background:${x[1]}"></span>${x[2]}</div>`).join("")}</div>`; return; }
+  const digits = D.unit === "°C" ? 1 : rng[1] > 20 ? 0 : 2;
+  el.innerHTML = `<canvas width="240" height="12" aria-hidden="true"></canvas><div class="ticks"><span>${f(rng[0],digits)}</span><span>${f((rng[0]+rng[1])/2,digits)}</span><span>${f(rng[1],digits)} ${D.unit}</span></div>`;
+  const g = el.querySelector("canvas").getContext("2d");
+  for (let x = 0; x < 240; x++) { const rgb = cmap(D.cm, x/239); g.fillStyle = `rgb(${rgb.map(Math.round)})`; g.fillRect(x, 0, 1, 12); }
+}
+
+// ====================================================================== waktu
+function setTime(ms) {
+  if (!Number.isFinite(ms) || !S.meta) return;
+  const [first, last] = dateLimits();
+  S.t = Math.min(last, Math.max(first, Math.round(ms/6e5)*6e5));
+  $("tIn").value = isoWIB(S.t).replace(" ", "T");
+  if (LAYERS[$("lay").value]?.dyn) render();
+  else saveUrl();
+  if (S.sel && $("ptPlot").classList.contains("js-plotly-plot")) {
+    const cursor = isoWIB(S.t);
+    Plotly.relayout("ptPlot", { "shapes[0].x0":cursor, "shapes[0].x1":cursor });
+  }
+}
+
+let layerPlotKey = null;
+function drawLayerPoint() {
+  if (!S.probe || !curField || !$("inspectTide").hidden || $("ptPanel").classList.contains("hide")) return;
+  const { id, m, arr } = curField, D = LAYERS[id], mode = layerMode(D);
+  const j = cellIn(m, S.probe.lat, S.probe.lon), value = j < 0 ? NaN : arr[j];
+  const reading = $("layerReading"), plot = $("layerPointPlot"), note = $("layerPointNote");
+  const showValue = Number.isFinite(value);
+  const time = mode === "tide" ? `${isoWIB(S.t)} WIB` : mode === "month" ? monthText($("slaMon").value) : $("timeStamp").textContent;
+  const label = showValue ? `${f(value, Math.abs(value) >= 100 ? 1 : 2)} ${D.unit}`.trim() : j < 0 ? "Di luar cakupan" : "Data kosong";
+  reading.innerHTML = `<span>${D.t}</span><strong>${label}</strong><span>${layerSource(D)} · ${time}</span>`;
+  plot.hidden = j < 0 || mode === "static";
+  if (plot.hidden) {
+    layerPlotKey = null;
+    note.textContent = j < 0 ? "Gunakan tombol Cakupan untuk kembali ke area data layer ini." :
+      showValue ? "Nilai pada sel grid terdekat." : "Sel ini tidak memiliki nilai untuk layer aktif.";
+    return;
+  }
+
+  const midnight = localMidnight(S.t);
+  const key = `${mode === "season" ? "front" : id}:${j}:${mode === "tide" ? midnight : ""}`;
+  const cursor = mode === "tide" ? isoWIB(S.t) : mode === "month" ? $("slaMon").value + "-01" : null;
+  if (key === layerPlotKey && plot.layout) {
+    if (cursor) Plotly.relayout(plot, { "shapes[0].x0":cursor, "shapes[0].x1":cursor });
+    if (plot.offsetWidth && plot._fullLayout?.width !== plot.offsetWidth) Plotly.Plots.resize(plot);
+    return;
+  }
+  const millis = mode === "tide" ? Array.from({ length:145 }, (_, i) => midnight + i*6e5) : [];
+  let y, x, customdata, chartType;
+  if (mode === "season") {
+    const seasons = ["ff_semua", "ff_djf", "ff_jja"];
+    x = ["Semua musim", "DJF", "JJA"];
+    y = seasons.map(season => S.SF[LAYERS[season].v][j]);
+    customdata = seasons;
+    chartType = "bar";
+    note.textContent = "Tiga komposit OSTIA 2007–2012 pada sel yang sama.";
+  } else if (mode === "month") {
+    customdata = m.bulan;
+    x = customdata.map(month => month + "-01");
+    y = customdata.map(month => archiveValue(D, month, j));
+    note.textContent = D === LAYERS.wind ? "Kelajuan dihitung dari komponen angin rata-rata bulanan. Klik grafik untuk membuka bulan itu." : "Klik grafik untuk membuka bulan tersebut di peta.";
+  } else {
+    const [first, last] = dateLimits();
+    x = millis.map(isoWIB);
+    y = millis.map(ms => ms >= first && ms <= last ? dynamicValue(D, ...predCell(j, ms)) : NaN);
+    customdata = millis;
+    note.textContent = "Deret 24 jam dalam WIB. Klik grafik untuk menggeser waktu peta.";
+  }
+  if (!y.some(Number.isFinite)) {
+    plot.hidden = true;
+    layerPlotKey = null;
+    note.textContent = "Tidak ada deret data pada sel ini.";
+    return;
+  }
+  const shape = cursor ? [{ type:"line", xref:"x", x0:cursor, x1:cursor, yref:"paper", y0:0, y1:1, line:{ color:"#084ff2", width:1.5, dash:"dot" } }] : [];
+  layerPlotKey = key;
+  Plotly.react(plot, [{ x, y, customdata, type:chartType || "scatter", mode:"lines+markers", marker:{ size:3, color:"#084ff2" }, line:{ color:"#084ff2", width:2 }, hovertemplate:`%{x}<br>%{y:.2f} ${D.unit}<extra></extra>` }],
+    LAY({ height:222, margin:{ t:15, l:47, b:33, r:12 }, showlegend:false, shapes:shape,
+      xaxis:chartType ? { type:"category", fixedrange:true } : { type:"date", tickformat:mode === "tide" ? "%H:%M" : "%m/%y", nticks:5 },
+      yaxis:{ title:{ text:D.unit, standoff:3 }, gridcolor:"#ebebeb", zerolinecolor:"#c4c4c4" } }), CFG).then(() => {
+    if (layerPlotKey !== key) return;
+    plot.removeAllListeners("plotly_click");
+    plot.on("plotly_click", event => {
+      const selected = event.points[0].customdata;
+      stopPlayback();
+      if (mode === "tide") setTime(selected);
+      else if (mode === "month") setArchiveMonth(selected);
+      else useLayer(selected);
+    });
+  });
+}
+
+function showInspector(kind) {
+  const tide = kind === "tide";
+  $("inspectLayer").hidden = tide;
+  $("inspectTide").hidden = !tide;
+  for (const [id, active] of [["inspectLayerBtn", !tide], ["inspectTideBtn", tide]]) {
+    $(id).classList.toggle("on", active);
+    $(id).setAttribute("aria-pressed", active);
+  }
+  if (tide) showTidePoint();
+  else drawLayerPoint();
+}
+
+// ====================================================================== titik terpilih
+let ptSeries = null, tidePointKey = null;
+async function selectPoint(lat, lon, name, open = true) {
+  const probe = { lat, lon, name };
+  S.probe = probe;
+  const j = nearestWet(cellOf(lat, lon));
+  if (j >= 0) {
+    const [sampleLat, sampleLon] = llOf(j);
+    S.sel = { j, name, lat:sampleLat, lon:sampleLon };
+  } else {
+    S.sel = null;
+  }
+  $("ptTitle").textContent = name || "Titik terpilih";
+  $("ptSub").textContent = placeText(lat, lon);
+  if (!S.selMk) S.selMk = L.circleMarker([lat, lon], { radius:7, color:"#ffffff", weight:2.5, fillColor:"#084ff2", fillOpacity:1, interactive:false }).addTo(map);
+  else S.selMk.setLatLng([lat, lon]);
+  if (open) S.panel("ptPanel", "bPt", true);
+  else if ($("inspectTide").hidden) drawLayerPoint();
+  saveUrl();
+}
+
+async function showTidePoint() {
+  const selection = S.sel;
+  $("inspectTide").classList.toggle("noTideData", !selection);
+  if (!selection) {
+    $("ptKV").textContent = "Prediksi pasut tidak tersedia pada titik ini.";
+    ptSeries = null;
+    tidePointKey = null;
+    return;
+  }
+  const { j, lat, lon, name } = selection;
+  const key = `${j}:${name || ""}`;
+  if (key === tidePointKey) {
+    for (const id of ["ptPlot", "ptCal", "ptRose"]) {
+      if ($(id).offsetWidth && $(id).layout) Plotly.Plots.resize($(id));
+    }
+    return;
+  }
+  $("ptKV").textContent = "Memuat prediksi pasut…";
+  $("inspectTide").classList.add("noTideData");
+  try { await loadCons(); } catch (error) { $("ptKV").textContent = `Prediksi pasut gagal dimuat. ${error.message}`; return; }
+  if (S.sel !== selection || $("inspectTide").hidden || tidePointKey === key) return;
+  $("inspectTide").classList.remove("noTideData");
+  tidePointKey = key;
+  const Fv = S.L.F ? S.L.F[j] : NaN, Sv = S.L.S[j], th = +$("sth").value;
+  const regime = !isFinite(Sv) ? "–" : Sv < th - 0.2 ? "teraduk pasut" : Sv <= th + 0.3 ? "zona front" : "dapat berlapis";
+  $("ptKV").innerHTML = [
+    ["Sel model", placeText(lat, lon)],
+    ["Kedalaman TPXO / BATNAS", `${f(S.L.hz[j],0)} / ${S.B ? f(batnasNear(lat, lon),0) : "–"} m`],
+    ["Tipe pasut", isFinite(Fv) ? `F = ${f(Fv)}` : "–"],
+    ["Amplitudo elevasi M2", `${f(S.L.amp_m2[j])} m · ${f(S.L.pha_m2[j],0)}°`],
+    ["Amplitudo arus M2", f(S.L.uhat_m2[j]) + " m/s"],
+    ["Simpson–Hunter S", `${f(Sv)} · ${regime}`],
+    ["Tunggang maks (periode)", `<span id="rngOut">–</span>`]
+  ].map(([label,value]) => `<div><div class="l">${label}</div><div class="v">${value}</div></div>`).join("");
+  drawPoint();
+  drawValidation(name);
+}
+function drawPoint(fromCal) {
+  if (!S.sel || !S.C || $("inspectTide").hidden) return;
+  if (!fromCal && $("calendarDetails").open) setTimeout(drawCalendar, 0);
+  const j = S.sel.j, day0 = Date.parse($("pDate").value + "T00:00:00Z") - WIB, nd = +$("pDays").value, th = +$("th").value;
+  $("thOut").textContent = f(th); $("thKn").textContent = f(th/0.514444, 1);
+  const T = [], E = [], U = [], V = [], SP = [];
+  for (let k = 0; k <= nd*144; k++) { const ms = day0 + k*6e5, [e,u,v] = predCell(j, ms); T.push(ms); E.push(e); U.push(u); V.push(v); SP.push(Math.hypot(u,v)); }
+  ptSeries = { T, E, U, V, SP };
+  const wins = []; let a = null;
+  SP.forEach((s, k) => {
+    const ok = k < SP.length-1 && s < th;
+    if (ok && a === null) a = k;
+    if (!ok && a !== null) { wins.push([a, k]); a = null; }
+  });
+  const x = T.map(isoWIB);
+  const shapes = [{ type:"line", xref:"x", x0:isoWIB(S.t), x1:isoWIB(S.t), yref:"paper", y0:0, y1:1, line:{color:"#111417", width:1.5, dash:"dot"} },
+    ...wins.map(([p,q]) => ({ type:"rect", xref:"x", x0:x[p], x1:x[q], yref:"paper", y0:0, y1:1, fillcolor:"rgba(0,132,74,.14)", line:{width:0}, layer:"below" }))];
+  window._ptT0 = day0;
+  Plotly.react("ptPlot", [
+    { x, y:E, name:"elevasi (m)", line:{color:PAL[0], width:2}, hovertemplate:"%{x}<br>%{y:.2f} m<extra></extra>" },
+    { x, y:SP, name:"kecepatan arus (m/s)", yaxis:"y2", line:{color:PAL[1], width:1.6}, hovertemplate:"%{y:.2f} m/s<extra></extra>" }
+  ], LAY({ height:300, margin:{t:28,l:45,r:45,b:48}, legend:{orientation:"h", y:1.16, font:{size:11}}, shapes,
+    yaxis:{title:{text:"m", standoff:2}, gridcolor:"#ebebeb", zerolinecolor:"#c4c4c4"}, yaxis2:{title:{text:"m/s", standoff:2}, overlaying:"y", side:"right", showgrid:false, rangemode:"tozero"},
+    xaxis:{tickformat:"%H:%M\n%d/%m", nticks:6, tickangle:0} }), CFG);
+  // hodograf (arah ke mana arus mengalir)
+  const n1 = Math.min(U.length, 145);
+  if ($("roseDetails").open) Plotly.react("ptRose", [{ x:U.slice(0,n1), y:V.slice(0,n1), mode:"lines", line:{color:PAL[3]}, name:"24 jam pertama", hovertemplate:"u %{x:.2f}, v %{y:.2f} m/s<extra></extra>" }],
+    LAY({ height:230, margin:{t:28,l:45,r:20,b:38}, title:{text:"Hodograf arus 24 jam (u ke timur, v ke utara)", font:{size:12}, x:0},
+      xaxis:{title:{text:"u (m/s)", standoff:2}, zerolinecolor:"#c4c4c4", gridcolor:"#ebebeb", scaleanchor:"y"}, yaxis:{title:{text:"v (m/s)", standoff:2}, zerolinecolor:"#c4c4c4", gridcolor:"#ebebeb"}, showlegend:false }), CFG);
+  const ro = $("rngOut"); if (ro) ro.textContent = f(Math.max(...E) - Math.min(...E)) + " m";
+  $("winTbl").innerHTML = wins.length ? `<table><tr><th>Mulai–selesai (WIB)</th><th>Durasi</th><th>Air</th></tr>` + wins.map(([p,q]) => {
+    const mid = Math.floor((p+q)/2), up = E[Math.min(mid+1,E.length-1)] - E[Math.max(mid-1,0)] > 0;
+    const duration = (q-p)*10, sameDay = isoWIB(T[p]).slice(0,10) === isoWIB(T[q]).slice(0,10);
+    return `<tr><td class="n">${fmtWIB(T[p])} – ${fmtWIB(T[q], !sameDay)}</td><td class="n">${duration} mnt<span class="wbar" style="width:${Math.min(96, duration/4)}px"></span></td><td>${up ? "naik" : "turun"}, ${f(E[mid])} m</td></tr>`; }).join("") + "</table>"
+    : `<p class="note">Tidak ada jendela dengan arus &lt; ${f(th)} m/s pada periode ini. Naikkan batas atau pilih titik lain.</p>`;
+}
+// kalender arus 30 hari: hari x jam, hijau = di bawah batas
+function drawCalendar() {
+  if (!S.sel || !S.C || !$("calendarDetails").open || $("inspectTide").hidden) return;
+  const j = S.sel.j, th = +$("th").value, day0 = Date.parse((S.calStart || $("pDate").value) + "T00:00:00Z") - WIB, ND = 30, NS = 72;   // langkah 20 menit
+  const z = [], txt = [], ylab = [], xlab = Array.from({length:NS}, (_, k) => `${pad(Math.floor(k/3))}:${pad((k%3)*20)}`);
+  let okMin = 0, best = [-1, 0], mx = 0;
+  for (let d = 0; d < ND; d++) { const row = [], tr = []; let okD = 0;
+    for (let k = 0; k < NS; k++) { const ms = day0 + d*864e5 + k*12e5, [e,u,v] = predCell(j, ms), sp = Math.hypot(u, v);
+      row.push(sp); tr.push(`${f(sp)} m/s, elevasi ${f(e)} m`); if (sp < th) okD++; if (sp > mx) mx = sp; }
+    z.push(row); txt.push(tr); okMin += okD*20; if (okD > best[1]) best = [d, okD];
+    const dd = new Date(day0 + d*864e5 + WIB); ylab.push(`${pad(dd.getUTCDate())}/${pad(dd.getUTCMonth()+1)}`); }
+  const t = Math.min(0.999, th / Math.max(mx, th*1.01));
+  Plotly.react("ptCal", [{ type:"heatmap", z, x:xlab, y:ylab, text:txt, zmin:0, zmax:Math.max(mx, th*1.01), hovertemplate:"%{y} %{x} WIB<br>%{text}<extra></extra>", xgap:0, ygap:0,
+    colorscale:[[0,"#0d5c37"],[t*0.6,"#3f9c66"],[t,"#a8dcb9"],[t+0.0005,"#f3d27a"],[Math.min(1,t+(1-t)*0.5),"#e07a3f"],[1,"#a3241c"]],
+    colorbar:{ title:{text:"m/s", side:"right"}, thickness:10, len:0.9, tickformat:".1f" } }],
+    LAY({ height:430, margin:{t:10,l:44,r:10,b:36}, yaxis:{autorange:"reversed", tickfont:{size:10}, dtick:2}, xaxis:{tickvals:xlab.filter((_,k)=>k%9===0), tickfont:{size:10}} }), CFG);
+  const ptc = $("ptCal"); ptc.removeAllListeners && ptc.removeAllListeners("plotly_click");
+  ptc.on("plotly_click", ev => { const pt = ev.points[0], d = ylab.indexOf(pt.y), k = xlab.indexOf(pt.x);
+    const ms = day0 + d*864e5 + k*12e5; $("pDate").value = isoWIB(ms).slice(0,10); $("pDays").value = "1"; setTime(ms); drawPoint(true); });
+  const bd = new Date(day0 + best[0]*864e5 + WIB);
+  $("calHead").textContent = `Kalender arus 30 hari mulai ${ylab[0]}`;
+  $("calSum").innerHTML = best[0] < 0 ? `Tidak ada sampel dengan arus di bawah ${f(th)} m/s.` :
+    `Rata-rata <b>${f(okMin/60/ND,1)} jam/hari</b> arus di bawah ${f(th)} m/s. Hari dengan durasi terpanjang: <b>${pad(bd.getUTCDate())}/${pad(bd.getUTCMonth()+1)}</b> (${f(best[1]*20/60,1)} jam).`;
+}
+$("dl").onclick = () => { if (!ptSeries) return;
+  const s = ["waktu_wib,elevasi_m,u_timur_ms,v_utara_ms,kecepatan_ms", ...ptSeries.T.map((t,k) => `${isoWIB(t)},${ptSeries.E[k].toFixed(3)},${ptSeries.U[k].toFixed(3)},${ptSeries.V[k].toFixed(3)},${ptSeries.SP[k].toFixed(3)}`)].join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([s], {type:"text/csv"}));
+  a.download = `prediksi_tpxo_${f(S.sel.lat,3)}_${f(S.sel.lon,3)}_${$("pDate").value}.csv`.replace(/,/g, "."); a.click(); };
+
+// ---- validasi: observasi UHSLC vs prediksi TPXO pada stasiun
+const rawCache = {};
+async function loadRaw(uid) {
+  if (rawCache[uid]) return rawCache[uid];
+  if (!("DecompressionStream" in window)) throw "peramban tidak mendukung DecompressionStream";
+  const r = await fetch(`data/uhslc/uhslc_${uid}.csv.gz`); if (!r.ok) throw r.status;
+  const txt = await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).text(), out = {};
+  for (const ln of txt.split("\n").slice(1)) { const p = ln.split(","); if (p.length < 2) continue;
+    const v = +p[1]; if (!isFinite(v) || v <= -32000) continue; const ms = Date.parse(p[0]); if (!isFinite(ms)) continue;
+    (out[p[0].slice(0,7)] ||= []).push([ms, v/1000]); }
+  return (rawCache[uid] = out);
+}
+async function obsVsTpxo(st, mon, div) {
+  const cfg = S.stations.find(s => s.stasiun === st); const raw = (await loadRaw(cfg.uhslc_id))[mon] || [];
+  if (!raw.length || !S.C) return null;
+  const j = nearestWet(cellOf(cfg.lat, cfg.lon)); const mean = raw.reduce((a,p)=>a+p[1],0)/raw.length;
+  const ob = raw.map(p => p[1]-mean), pr = raw.map(p => predCell(j, p[0])[0]);
+  const pm = pr.reduce((a,b)=>a+b,0)/pr.length, prc = pr.map(v => v - pm);
+  const rms = Math.sqrt(ob.reduce((a,v,k)=>a+(v-prc[k])**2,0)/ob.length);
+  const mo = ob.reduce((a,b)=>a+b,0)/ob.length, sx = Math.sqrt(ob.reduce((a,v)=>a+(v-mo)**2,0)), sy = Math.sqrt(prc.reduce((a,v)=>a+v*v,0));
+  const r = ob.reduce((a,v,k)=>a+(v-mo)*prc[k],0)/(sx*sy);
+  Plotly.react(div, [
+    { x:raw.map(p=>new Date(p[0])), y:ob, name:"observasi UHSLC", line:{color:PAL[3], width:1.2} },
+    { x:raw.map(p=>new Date(p[0])), y:prc, name:"prediksi TPXO10", line:{color:PAL[1], width:1.2, dash:"dot"} }
+  ], LAY({ title:{text:`${st}, ${mon}: r = ${f(r,3)}, RMS = ${f(100*rms,1)} cm`, font:{size:12.5}, x:0}, legend:{orientation:"h", y:1.15, x:1, xanchor:"right"},
+    yaxis:{title:"m (relatif rerata bulan)", gridcolor:"#ebebeb"}, margin:{t:40,l:55,r:15,b:35} }), CFG);
+  return { r, rms };
+}
+async function drawValidation(name) {
+  const box = $("valBox");
+  if (!name || !S.stations.find(s => s.stasiun === name)) { box.innerHTML = ""; return; }
+  box.innerHTML = `<h4 style="margin:12px 0 4px;font-size:13px">Validasi di stasiun</h4><div class="row"><input type="month" id="vMon" min="2007-01" max="2012-12" value="2010-01"></div><div id="vPlot" style="height:240px"></div>`;
+  const go = async () => { try { await obsVsTpxo(name, $("vMon").value, "vPlot"); } catch (e) { errBox("vPlot", e); } };
+  $("vMon").onchange = go; go();
+}
+
+// ====================================================================== inisialisasi peta
+function setArchiveMonth(month) {
+  const D = LAYERS[$("lay").value];
+  if (layerMode(D) !== "month") return;
+  const picker = $("slaMon"), months = atlasData(D).meta.bulan;
+  picker.value = months.includes(month) ? month : month > months.at(-1) ? months.at(-1) : months[0];
+  return render();
+}
+
+function moveTimeline(direction) {
+  const D = LAYERS[$("lay").value], mode = layerMode(D);
+  if (mode === "month") {
+    const months = atlasData(D).meta.bulan;
+    const index = months.indexOf($("slaMon").value) + direction;
+    if (index < 0 || index >= months.length) { stopPlayback(); return; }
+    setArchiveMonth(months[index]);
+  } else if (mode === "tide") {
+    const [first, last] = dateLimits();
+    if ((direction > 0 && S.t >= last) || (direction < 0 && S.t <= first)) { stopPlayback(); return; }
+    setTime(S.t + direction * Number($("stepSel").value) * 6e4);
+  }
+}
+
+function wireTimeline() {
+  $("slaMon").onchange = event => { stopPlayback(); setArchiveMonth(event.target.value); };
+  $("tIn").onchange = event => { stopPlayback(); setTime(Date.parse(event.target.value + "+07:00")); };
+  $("tBack").onclick = () => { stopPlayback(); moveTimeline(-1); };
+  $("tFwd").onclick = () => { stopPlayback(); moveTimeline(1); };
+  $("tNow").onclick = () => { stopPlayback(); setTime(Date.now()); };
+  $("timeScrub").oninput = event => {
+    stopPlayback();
+    const index = Number(event.target.value), D = LAYERS[$("lay").value];
+    if (layerMode(D) === "month") setArchiveMonth(atlasData(D).meta.bulan[index]);
+    else setTime(localMidnight(S.t) + index*6e5);
+  };
+  $("play").onclick = () => {
+    if (S.playing) { stopPlayback(); return; }
+    const D = LAYERS[$("lay").value], mode = layerMode(D);
+    if (mode !== "month" && mode !== "tide") return;
+    if (mode === "month" && $("tFwd").disabled) setArchiveMonth(atlasData(D).meta.bulan[0]);
+    $("play").innerHTML = IC.pause + " Jeda";
+    $("play").setAttribute("aria-pressed", "true");
+    S.playing = setInterval(() => moveTimeline(1), mode === "month" ? 330 : 500);
+  };
+  document.querySelectorAll("[data-season]").forEach(button => button.onclick = () => useLayer(button.dataset.season));
+}
+
+async function initMap(cfg, prof) {
+  map = window.map = L.map("lmap", { zoomControl:false, preferCanvas:true, worldCopyJump:true, minZoom:0, maxZoom:17 }).setView([3.6, 100.6], 6);
+  L.control.zoom({ position:"topright" }).addTo(map);
+  L.control.scale({ position:"topright", imperial:false }).addTo(map);
+  const tiles = light => L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_${light ? "Light" : "Dark"}_Gray_Base/MapServer/tile/{z}/{y}/{x}`, {
+    maxNativeZoom:16, maxZoom:17,
+    attribution:"Basemap &copy; Esri, HERE, Garmin, &copy; OpenStreetMap · TPXO10 &copy; OSU"
+  });
+  const hp = hashParams();
+  S.lightBase = hp.get("base") === "light";
+  let basemap;
+  const updateBasemap = () => {
+    if (basemap) basemap.remove();
+    basemap = tiles(S.lightBase).addTo(map);
+    $("lmap").classList.toggle("lightBase", S.lightBase);
+    $("mapWrap").classList.toggle("lightBase", S.lightBase);
+    $("bBase").textContent = S.lightBase ? "Gelap" : "Terang";
+    $("bBase").setAttribute("aria-pressed", S.lightBase);
+  };
+  updateBasemap();
+  $("bBase").onclick = () => { S.lightBase = !S.lightBase; updateBasemap(); saveUrl(); };
+  try { await loadGrid(); } catch {
+    $("loading").textContent = "Data peta gagal dimuat. Jalankan dashboard melalui server HTTP.";
+    return false;
+  }
+  bounds = gridBounds(S.meta);
+  S.coverage = L.rectangle(bounds, { color:"#084ff2", weight:1.5, dashArray:"5 7", fill:false, interactive:false }).addTo(map);
+  const regional = L.circleMarker([3.55, 100.4], { radius:5, color:"#ffffff", fillColor:"#084ff2", fillOpacity:1, weight:2 })
+    .bindTooltip("Selat Malaka", { className:"coverageLabel", permanent:true, direction:"right", offset:[7,0] });
+  const fitStrait = () => {
+    const area = curField ? gridBounds(curField.m) : bounds;
+    map.fitBounds(area, { paddingTopLeft:[24,120], paddingBottomRight:[24,135] });
+  };
+  const updateCoverage = () => {
+    const visible = $("tgCoverage").checked;
+    if (visible) S.coverage.addTo(map);
+    else S.coverage.remove();
+    if (visible && map.getZoom() <= 5) regional.addTo(map);
+    else regional.remove();
+  };
+  regional.on("click", event => { L.DomEvent.stopPropagation(event); fitStrait(); });
+  $("tgCoverage").onchange = updateCoverage;
+  map.on("zoomend", updateCoverage);
+  filterLayers();
+
+  const m2 = prof.filter(r => r.con === "m2");
+  S.axis = L.polyline(m2.map(r => [r.lat, r.lon]), { color:"#f59e0b", weight:2, dashArray:"5 5", opacity:.85 }).bindTooltip("Sumbu selat");
+  S.stLayer = L.layerGroup(cfg.map(s => L.circleMarker([s.lat, s.lon], { radius:4.5, color:"#0d0d0d", weight:1.5, fillColor:"#ffffff", fillOpacity:1 })
+    .bindTooltip(s.stasiun, { direction:"top", className:"stl", offset:[0,-3] })
+    .on("click", event => { L.DomEvent.stopPropagation(event); selectPoint(s.lat, s.lon, s.stasiun); }))).addTo(map);
+  L.circleMarker(DUMAI_POINT, { radius:6, color:"#fff", weight:2, fillColor:DUMAI, fillOpacity:1 })
+    .bindTooltip("Dumai", { direction:"left", className:"stl", offset:[-6,0] })
+    .on("click", event => { L.DomEvent.stopPropagation(event); selectPoint(...DUMAI_POINT, "Dumai"); }).addTo(map);
+  const currentMax = m2.reduce((a,b) => b.Ua_amp_m2s/b.H_m > a.Ua_amp_m2s/a.H_m ? b : a, m2[0]);
+  const locations = [["Dumai",...DUMAI_POINT], ["Arus M2 terkuat di sumbu",currentMax.lat,currentMax.lon],
+    ["Belawan",3.79,98.72], ["Batam",1.15,104.0], ["Pelabuhan Klang",3.0,101.33], ["Selat Singapura",1.2,103.85]];
+  S.locations = locations;
+  const goTo = ([name, lat, lon]) => { map.setView([lat, lon], 9); selectPoint(lat, lon, name); };
+  $("goto").innerHTML += locations.map(([name], i) => `<option value="${i}">${name}</option>`).join("");
+  $("goto").onchange = event => {
+    if (event.target.value !== "") goTo(locations[+event.target.value]);
+    event.target.value = "";
+  };
+  $("gotoChips").innerHTML = locations.map(([name], i) =>
+    `<button type="button" class="locChip${i === 0 ? " dumai" : ""}" data-loc="${i}">${i === 1 ? "Arus terkuat" : name}</button>`).join("");
+  $("gotoChips").onclick = event => {
+    const chip = event.target.closest("[data-loc]");
+    if (chip) goTo(locations[+chip.dataset.loc]);
+  };
+  $("layerList").onclick = event => {
+    const item = event.target.closest("[data-layer]");
+    if (item) useLayer(item.dataset.layer);
+  };
+
+  $("lay").onchange = event => useLayer(event.target.value);
+  $("laySearch").oninput = event => filterLayers(event.target.value);
+  $("laySearch").onkeydown = event => {
+    if (event.key === "Enter" && event.target.value.trim()) {
+      const first = [...$("lay").options].find(option => option.value !== $("lay").value);
+      if (first) useLayer(first.value);
+    }
+  };
+  $("opa").oninput = () => {
+    const opacity = Number($("opa").value);
+    $("opaValue").textContent = `${Math.round(opacity*100)}%`;
+    if (rasOv) rasOv.setOpacity(opacity);
+  };
+  ["tgVec","tgEll","tgFront"].forEach(id => $(id).onchange = render);
+  $("sth").oninput = () => { $("sthTxt").textContent = f(+$("sth").value,1); render(); };
+  $("tgAxis").onchange = () => $("tgAxis").checked ? S.axis.addTo(map) : S.axis.remove();
+  $("tgSt").onchange = () => $("tgSt").checked ? S.stLayer.addTo(map) : S.stLayer.remove();
+  wireTimeline();
+  $("pDate").onchange = () => { S.calStart = $("pDate").value; drawPoint(); };
+  $("pDays").onchange = () => drawPoint(true);
+  $("th").oninput = () => { drawPoint(true); clearTimeout(S._calT); S._calT = setTimeout(drawCalendar, 250); };
+  $("calendarDetails").ontoggle = () => { if ($("calendarDetails").open) drawCalendar(); };
+  $("roseDetails").ontoggle = () => { if ($("roseDetails").open) drawPoint(true); };
+  $("inspectLayerBtn").onclick = () => showInspector("layer");
+  $("inspectTideBtn").onclick = () => showInspector("tide");
+
+  map.on("mousemove", event => {
+    if (!curField) return;
+    const { arr, m, id } = curField, { lat, lng } = map.wrapLatLng(event.latlng);
+    const j = cellIn(m, lat, lng), value = j >= 0 ? arr[j] : NaN, D = LAYERS[id];
+    $("status").textContent = `${placeText(lat,lng)} · ${Number.isFinite(value) ? `${f(value)} ${D.unit}` : j < 0 ? "Di luar cakupan" : "Data kosong"}`;
+  });
+  map.on("click", event => { const { lat, lng } = map.wrapLatLng(event.latlng); selectPoint(lat, lng); });
+  map.on("moveend", saveUrl);
+  const panel = (id, button, on) => {
+    if (on && matchMedia("(max-width: 760px)").matches) {
+      const other = id === "ptPanel" ? ["ctlPanel", "bCtl"] : ["ptPanel", "bPt"];
+      panel(...other, false);
+    }
+    $(id).classList.toggle("hide", !on);
+    $(button).classList.toggle("on", on);
+    $(button).setAttribute("aria-pressed", on);
+    requestAnimationFrame(() => {
+      map.invalidateSize();
+      if (on && id === "ptPanel") showInspector($("inspectTide").hidden ? "layer" : "tide");
+    });
+  };
+  S.panel = panel;
+  $("bCtl").onclick = () => panel("ctlPanel", "bCtl", $("ctlPanel").classList.contains("hide"));
+  $("bPt").onclick = () => panel("ptPanel", "bPt", $("ptPanel").classList.contains("hide"));
+  $("ctlX").onclick = () => panel("ctlPanel", "bCtl", false);
+  $("ptX").onclick = () => panel("ptPanel", "bPt", false);
+  if (matchMedia("(max-width: 760px)").matches) panel("ctlPanel", "bCtl", false);
+  if (matchMedia("(max-width: 1210px)").matches) panel("ptPanel", "bPt", false);
+  S.fitStrait = fitStrait;
+  $("bWorld").onclick = () => map.fitWorld({ padding:[16,16] });
+  $("bFit").onclick = fitStrait;
+  $("bDumai").onclick = () => goTo(locations[0]);
+
+  if ([...$("lay").options].some(option => option.value === hp.get("lay"))) $("lay").value = hp.get("lay");
+  if (hp.get("m")) $("slaMon").value = hp.get("m");
+  const firstTime = hp.has("t") ? Date.parse(hp.get("t")) : NaN;
+  const [first, last] = dateLimits();
+  S.t = Math.min(last, Math.max(first, Math.round((Number.isFinite(firstTime) ? firstTime : Date.now())/6e5)*6e5));
+  $("tIn").value = isoWIB(S.t).replace(" ", "T");
+  $("pDate").value = isoWIB(S.t).slice(0,10);
+  const pp = (hp.get("p") || "").split(",").map(Number);
+  const camera = (hp.get("v") || "").split(",").map(Number);
+  await render();
+  $("loading").hidden = true;
+  const validPoint = point => point.length >= 2 && point.every(Number.isFinite) && Math.abs(point[0]) <= 90 && Math.abs(point[1]) <= 180;
+  const hasPoint = pp.length === 2 && validPoint(pp);
+  const restoreViewport = () => {
+    map.invalidateSize();
+    if (camera.length === 3 && validPoint(camera)) map.setView(camera.slice(0,2), Math.min(17, Math.max(0, camera[2])));
+    else if (hasPoint) map.setView(pp, 8);
+    else fitStrait();
+    updateCoverage();
+  };
+  if ($("v-peta").classList.contains("on")) restoreViewport();
+  else onShow.peta = () => { delete onShow.peta; requestAnimationFrame(restoreViewport); };
+  if (hasPoint) selectPoint(...pp, hp.get("n") || undefined, false);
+  else selectPoint(...DUMAI_POINT, "Dumai", false);
+  return true;
+}
+
+// ====================================================================== tautan yang bisa dibagikan
+let _urlT = null;
+function saveUrl() { clearTimeout(_urlT); _urlT = setTimeout(() => {
+  if (!curField || (viewOf(location.hash) !== "peta" && location.hash)) return;
+  const q = new URLSearchParams(); q.set("lay", $("lay").value); q.set("t", new Date(S.t).toISOString().slice(0,16) + "Z");
+  q.set("m", $("slaMon").value);
+  const { lat, lng } = map.wrapLatLng(map.getCenter());
+  q.set("v", `${lat.toFixed(3)},${lng.toFixed(3)},${map.getZoom()}`);
+  if (S.lightBase) q.set("base", "light");
+  if (S.probe) { q.set("p", `${S.probe.lat.toFixed(4)},${S.probe.lon.toFixed(4)}`); if (S.probe.name) q.set("n", S.probe.name); }
+  history.replaceState(null, "", "#peta?" + q.toString()); }, 300); }
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", 2200); }
+$("shareBtn").onclick = async () => { saveUrl(); await new Promise(r => setTimeout(r, 350));
+  try { await navigator.clipboard.writeText(location.href); toast("Tautan tampilan disalin"); }
+  catch (e) { prompt("Salin tautan ini:", location.href); } };
+
+// ====================================================================== mode presentasi
+const TOUR = [
+  { t:"Pertanyaan Pelindo", p:"Di bagian alur mana arus pasut paling kuat, dan kapan kapal besar aman masuk dan sandar di Dumai? Warna peta: arus maksimum M2 dari TPXO10.", lay:"uhat_m2", fit:true },
+  { t:"Pasut datang dari Laut Andaman", p:"Animasi elevasi pasut: puncak (merah) bergerak dari barat laut ke tenggara. Itu ciri gelombang progresif, bukan gelombang berdiri yang naik-turun serentak.", lay:"eta", fit:true, play:true },
+  { t:"Garis kotidal M2", p:"Fase naik terus sepanjang selat tanpa lompatan 180°. Tidak ada simpul gelombang berdiri, termasuk di sekitar Dumai.", lay:"pha_m2", fit:true },
+  { t:"Arus terkuat di seberang Dumai", p:"Arus maksimum M2 tertinggi berada di bagian selat yang sempit dan dangkal di seberang Dumai. Panel kanan menampilkan prediksi elevasi dan arus di titik itu.", lay:"uhat_m2", view:[[2.05, 101.6], 8], gotoMax:true },
+  { t:"Zona teraduk dan front pasut", p:"S = log₁₀(h/Û³). Merah = arus cukup kuat untuk mengaduk kolom air; garis = ambang front S = 2,7.", lay:"S", fit:true, front:true },
+  { t:"Front SST saat monsun timur laut", p:"Frekuensi front SST (OSTIA 2007–2012) paling tinggi di zona teraduk, dengan puncak di sekitar Dumai.", lay:"ff_djf", fit:true, front:true },
+  { t:"Monsun menggerakkan muka laut", p:"Angin timur laut (Desember–Februari) mendorong air ke ujung selatan. Di Tanjong Pagar, angin menjelaskan sebagian besar variasi residu muka laut.", lay:"wind", month:"2011-01", fit:true },
+  { t:"Jendela arus lemah Dumai", p:"Kalender arus 30 hari menunjukkan jam dengan arus di bawah ambang yang diuji. Klik sebuah sel untuk melihat prediksinya.", lay:"spd", view:[[1.85, 101.5], 9], dumai:true, cal:true },
+  { t:"Putusan uji klaim", p:"Pasut Selat Malaka adalah gelombang progresif dari Laut Andaman: benar sebagian. Bukti dan bagian yang gagal ada di halaman ini.", go:"klaim" }
+];
+let tourK = -1;
+async function tourGo(k) {
+  tourK = Math.max(0, Math.min(TOUR.length - 1, k)); const st = TOUR[tourK];
+  $("tourT").textContent = st.t; $("tourP").textContent = st.p; $("tourN").textContent = `${tourK + 1} / ${TOUR.length}`;
+  $("tourDots").innerHTML = TOUR.map((_, i) => `<i class="${i === tourK ? "on" : ""}"></i>`).join("");
+  $("tourPrev").disabled = tourK === 0; $("tourNext").textContent = tourK === TOUR.length - 1 ? "Selesai" : "Berikutnya →";
+  if (S.playing && !st.play) $("play").click();
+  if (st.go) { location.hash = st.go; return; }
+  if (viewOf(location.hash) !== "peta") { location.hash = "peta"; await new Promise(r => setTimeout(r, 120)); }
+  if (st.month) $("slaMon").value = st.month;
+  $("tgFront").checked = !!st.front;
+  await useLayer(st.lay);
+  if (st.fit) S.fitStrait(); if (st.view) map.flyTo(st.view[0], st.view[1]);
+  if (st.gotoMax) { const g = $("goto"); g.value = "1"; g.onchange({ target:g }); }
+  if (st.dumai) await selectPoint(...DUMAI_POINT, "Dumai (tanpa data observasi)");
+  if (st.cal) {
+    S.panel("ptPanel", "bPt", true);
+    showInspector("tide");
+    $("calendarDetails").open = true;
+    setTimeout(() => $("calHead").scrollIntoView({ behavior:"smooth", block:"start" }), 400);
+  }
+  if (st.play && !S.playing) $("play").click();
+}
+$("tourBtn").onclick = () => { $("tour").classList.add("on"); tourGo(0); };
+$("tourX").onclick = () => { $("tour").classList.remove("on"); if (S.playing) $("play").click(); };
+$("tourPrev").onclick = () => tourGo(tourK - 1);
+$("tourNext").onclick = () => tourK === TOUR.length - 1 ? $("tourX").onclick() : tourGo(tourK + 1);
+document.addEventListener("keydown", e => { if (!$("tour").classList.contains("on")) return;
+  if (e.key === "ArrowRight") $("tourNext").onclick(); else if (e.key === "ArrowLeft" && tourK > 0) tourGo(tourK - 1); else if (e.key === "Escape") $("tourX").onclick(); });
+
+// ====================================================================== halaman lain (dari CSV)
+async function main() {
+  let cfg, prof, harm, band, kfit, fit, zona, pv, dumai, resid, sa, lagc, saAlt, rvE, ffS, ffAx;
+  try {
+    [cfg, prof, harm, band, kfit, fit, zona, pv, dumai, resid, sa, lagc, saAlt, rvE, ffS, ffAx] = await Promise.all([
+      csv("data/stasiun/stasiun.csv"), csv("data/sumbu/profil.csv"), csv("data/stasiun/harmonik.csv"), csv("data/stasiun/banding_tpxo.csv"),
+      csv("data/sumbu/kurva_fit.csv"), csv("data/sumbu/fit_dua_gelombang.csv"), csv("data/sumbu/zona.csv"), csv("data/klaim/prediksi_vs_hasil.csv"),
+      csv("data/sumbu/dumai.csv"), csv("data/stasiun/residu_harian.csv"), csv("data/stasiun/siklus_tahunan.csv"), csv("data/stasiun/lagkorelasi.csv"),
+      csv("data/sla/siklus_tahunan_sla.csv").catch(() => []), csv("data/era5/residu_vs_era5.csv").catch(() => []),
+      csv("data/sst/front_vs_S.csv").catch(() => []), csv("data/sst/front_sumbu.csv").catch(() => [])]);
+  } catch (e) { ["sumText","pv","klaimTop","harm"].forEach(id => errBox(id, e)); $("loading").innerHTML = `<div class="err">${e}</div>`; return; }
+  const qc = cfg, fitc = kfit.filter(r => r.con === "m2");
+  S.stations = cfg;
+  show(location.hash.slice(1) || "peta");
+  const mapReady = initMap(cfg, prof);
+  onShow.skenario = () => {
+    if (onShow._h8) {
+      if ($("h8Plot")?.layout) Plotly.Plots.resize($("h8Plot"));
+      return;
+    }
+    onShow._h8 = true;
+    drawH8(mapReady);
+  };
+
+  // ---- turunan umum
+  const m2 = prof.filter(r => r.con === "m2").map(r => { const U = r.Ua_amp_m2s / r.H_m; return { ...r, U, S:Math.log10(r.H_m / U**3) }; });
+  const sD = dumai[0].s_km;
+  const pD = m2.reduce((b,r) => Math.abs(r.s_km - sD) < Math.abs(b.s_km - sD) ? r : b, m2[0]);
+  const pU = m2.reduce((b,r) => r.U > b.U ? r : b, m2[0]);
+  const Lstr = m2[m2.length-1].s_km, Hm = m2.reduce((a,r)=>a+r.H_m,0)/m2.length;
+  const qcBy = Object.fromEntries(qc.map(r => [r.stasiun, r]));
+  const order = qc.slice().sort((a,b) => a.s_km - b.s_km).map(r => r.stasiun);
+  const H = (st, c) => harm.find(r => r.stasiun === st && r.konstituen === c);
+  const zone = n => zona.find(r => r.zona === n);
+  const all = zone("seluruh"), dm = dumai[0], mid = zone("tengah"), sel = zone("selatan");
+  const f2 = fit.find(r => r.con === "m2"), lamT = Math.sqrt(9.81*Hm)*12.4206012*3.6, ph0 = m2[0].pha_deg;
+  const obs = order.map(s => ({ s, x:qcBy[s].s_km, A:H(s,"M2").amp_m, g:H(s,"M2").fase_deg, eA:H(s,"M2").amp_ci_m }));
+  const obsPh = obs.map(o => { const k = m2.reduce((bi,r,i)=> Math.abs(r.s_km-o.x) < Math.abs(m2[bi].s_km-o.x) ? i : bi, 0); return unwrapTo(o.g - ph0, m2[k].pha_unwrap); });
+  const dPh = obsPh[obsPh.length-1] - obsPh[0], kel = H("Kelang","M2");
+  const rSouth = m2.filter(r => r.s_km > 850), rSouthMax = Math.max(...rSouth.map(r => r.r)), sSouth = rSouth.find(r => r.r > 1)?.s_km;
+
+  // ================= RINGKASAN
+  $("kpis").innerHTML = [[f(Lstr,0)+" km","panjang sumbu selat"],[f(Hm,0)+" m","kedalaman rata-rata"],[f(f2.lambda_km,0)+" km","panjang gelombang M2 (fit)"],
+    [f(all.r_median),"rasio pantul r (median)"],[f(dPh,0)+"°","kenaikan fase M2 utara→selatan"],[f(pU.U)+" m/s","arus M2 terkuat di sumbu"]]
+    .map(([v,l]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+  $("sumText").innerHTML = `
+    <div><h3 style="margin-top:0">Apa yang kami temukan</h3><ul>
+      <li>Pasang surut masuk dari Laut Andaman lalu <b>bergerak ke tenggara</b> sepanjang selat, seperti ombak yang sangat panjang (sekitar ${f(f2.lambda_km,0)} km). Gelombang balik dari selatan kecil, kira-kira ${f(100*all.r_median,0)}% gelombang utama.</li>
+      <li><b>Arus pasut paling kuat ada di bagian selat di seberang Dumai</b> (sekitar ${f(pU.lat,1)}° LU, ${f(pU.lon,1)}° BT): ${f(pU.U,1)} m/s dari komponen utama saja, lebih kuat saat bulan purnama dan bulan mati.</li>
+      <li>Karena gelombangnya bergerak, <b>arus terkuat terjadi dekat air pasang tertinggi</b> (arus ke tenggara) <b>dan surut terendah</b> (arus ke barat laut). Arus paling lemah terjadi saat air sedang naik atau turun.</li>
+      <li>Pasang tertinggi di selat ada di sekitar Pelabuhan Klang (${f(kel.amp_m,1)} m untuk komponen utama), bukan di Dumai.</li></ul></div>
+    <div class="reco"><h3>Saran untuk alur Dumai</h3><ol>
+    <li>Buka <a href="#peta">peta interaktif</a>, klik titik di alur, lalu buka "Prediksi pasut". Tabel menampilkan jendela arus lemah dalam WIB untuk penyaringan awal jadwal.</li>
+      <li>Bila butuh kedalaman tambahan, pilih jendela arus lemah <b>saat air sedang naik</b>.</li>
+      <li>Hindari jam sekitar pasang tertinggi dan surut terendah saat purnama dan bulan mati.</li>
+      <li>Dumai belum punya data observasi dan alurnya lebih sempit dari resolusi model. Ukur arus (ADCP) dan muka laut di alur Dumai minimal satu bulan sebelum dipakai operasional.</li></ol>
+      <a class="btn pri recoCta" href="#peta">Buka Peta &amp; Prediksi Dumai →</a></div>`;
+
+  // ================= METODE: keterbatasan & figur
+  $("limits").innerHTML = [
+    `Dumai tidak punya stasiun pasut; titik sumbu terdekat berjarak ${f(dumai[0].jarak_ke_dumai_km,0)} km dari Dumai.`,
+    `Beberapa stasiun jauh dari sumbu (Ko Taphao Noi ${f(qcBy["Ko Taphao Noi"].jarak_ke_sumbu_km,0)} km, Penang ${f(qcBy["Penang"].jarak_ke_sumbu_km,0)} km).`,
+    `TPXO10 beresolusi 1/30° (~3,7 km): Selat Rupat dan alur Dumai tidak terwakili penuh. Prediksi peta adalah pasut murni (tanpa angin dan residu).`,
+    `Sumbu pada profil memakai rata-rata penampang (Ua/H); peta memakai Û sel per sel, jadi nilainya bisa berbeda.`,
+    `Data UHSLC Malaysia banyak kosong 2019–2021, sehingga periode bersama hanya 2007–2012. Belum ada stasiun sisi Indonesia (Belawan, Dumai, Batam).`,
+    `Front SST dari gradien OSTIA 0,05° dengan ambang persentil ke-90; resolusi efektif OSTIA lebih kasar dari grid, jadi front sempit dekat pantai bisa terlewat. ERA5 baru 2010–2012.`].map(t => `<li>${t}</li>`).join("");
+
+  // ================= STASIUN
+  onShow.stasiun = () => { if (onShow._st) return; onShow._st = true;
+    Plotly.newPlot("harm", [...["M2","S2","K1","O1"].map((c,i) => ({ type:"bar", name:c, x:order, y:order.map(s => H(s,c)?.amp_m),
+      error_y:{type:"data", array:order.map(s => H(s,c)?.amp_ci_m), visible:true, color:"#555", thickness:1}, marker:{color:PAL[i]} })),
+      { type:"scatter", mode:"lines+markers", name:"Formzahl F", x:order, y:order.map(s => qcBy[s].formzahl_F), yaxis:"y2", line:{color:"#0d0d0d", dash:"dot"} }],
+      LAY({ barmode:"group", yaxis:{title:"Amplitudo (m)", gridcolor:"#ebebeb"}, yaxis2:{title:"F", overlaying:"y", side:"right", range:[0,1.6], showgrid:false}, legend:{orientation:"h", y:1.12}, margin:{t:30,l:55,r:45,b:40} }), CFG);
+    $("qcTable").innerHTML = `<table><tr><th>Stasiun</th><th>Jarak sumbu (km)</th><th>Jarak ke sumbu (km)</th><th>Kosong (%)</th><th>Spike</th><th>M2 (cm)</th><th>Fase M2 (°)</th></tr>` +
+      order.map(s => { const q = qcBy[s], h = H(s,"M2"); return `<tr><td>${s}</td><td class="n">${f(q.s_km,0)}</td><td class="n">${f(q.jarak_ke_sumbu_km,0)}</td><td class="n">${f(q.gap_persen,1)}</td><td class="n">${q.spike}</td><td class="n">${f(100*h.amp_m,1)} ± ${f(100*h.amp_ci_m,1)}</td><td class="n">${f(h.fase_deg,0)} ± ${f(h.fase_ci_deg,1)}</td></tr>`; }).join("") + "</table>";
+    const b2 = band.filter(r => r.konstituen === "M2").sort((a,b) => qcBy[a.stasiun].s_km - qcBy[b.stasiun].s_km);
+    Plotly.newPlot("valid", [{ type:"bar", x:b2.map(r=>r.stasiun), y:b2.map(r=>r.beda_fase_deg), name:"beda fase (°)", marker:{color:PAL[1]} },
+      { type:"scatter", mode:"lines+markers", x:b2.map(r=>r.stasiun), y:b2.map(r=>r.rasio_amp), name:"rasio amplitudo TPXO/obs", yaxis:"y2", line:{color:PAL[0]} }],
+      LAY({ yaxis:{title:"Beda fase TPXO − obs (°)", range:[-15,15], gridcolor:"#ebebeb"}, yaxis2:{title:"Rasio amplitudo", overlaying:"y", side:"right", range:[0.7,1.3], showgrid:false}, legend:{orientation:"h", y:1.12}, margin:{t:30,l:55,r:55,b:40} }), CFG);
+  };
+  $("serSt").innerHTML = order.map(s => `<option>${s}</option>`).join(""); $("serSt").value = "Keling";
+  const tcol = Object.keys(resid[0])[0];
+  const movAvg = (a, w) => a.map((_, i) => { let s = 0, n = 0; for (let j = Math.max(0, i-(w>>1)); j <= Math.min(a.length-1, i+(w>>1)); j++) if (a[j] !== null && isFinite(a[j])) { s += a[j]; n++; } return n >= w/2 ? s/n : null; });
+  async function drawSeries() {
+    const st = $("serSt").value, mon = $("serMon").value;
+    const ys = resid.map(r => (r[st] === null || r[st] === "") ? null : 100*r[st]);
+    const t0 = mon + "-01", t1 = new Date(Date.UTC(+mon.slice(0,4), +mon.slice(5,7), 1)).toISOString().slice(0,10);
+    Plotly.react("serRes", [{ x:resid.map(r=>r[tcol]), y:ys, name:"residu harian", line:{color:"#a3a3a3", width:1} },
+      { x:resid.map(r=>r[tcol]), y:movAvg(ys, 30), name:"rerata bergerak 30 hari", line:{color:PAL[0], width:2.2} }],
+      LAY({ title:{text:`${st}: residu non-pasut 2007–2012`, font:{size:13}, x:0}, yaxis:{title:"cm", gridcolor:"#ebebeb"}, legend:{orientation:"h", y:1.15, x:1, xanchor:"right"},
+        shapes:[{type:"rect", xref:"x", x0:t0, x1:t1, yref:"paper", y0:0, y1:1, fillcolor:"rgba(26,0,217,.08)", line:{width:0}}] }), CFG);
+    try { if (await mapReady && S.meta) { await loadCons(); const r = await obsVsTpxo(st, mon, "serRaw"); if (r) return; }
+      const cfgS = cfg.find(s => s.stasiun === st), raw = (await loadRaw(cfgS.uhslc_id))[mon] || [], mean = raw.reduce((a,p)=>a+p[1],0)/(raw.length||1);
+      Plotly.react("serRaw", [{ x:raw.map(p=>new Date(p[0])), y:raw.map(p=>p[1]-mean), line:{color:PAL[3], width:1.2}, name:"mentah" }],
+        LAY({ title:{text:`${st}: muka laut mentah jam-an, ${mon}` + (raw.length ? "" : " (tidak ada data)"), font:{size:13}, x:0}, yaxis:{title:"m", gridcolor:"#ebebeb"} }), CFG);
+    } catch (e) { errBox("serRaw", e); }
+  }
+  $("serSt").onchange = drawSeries; $("serMon").onchange = drawSeries;
+  document.addEventListener("tab", e => {
+    if (e.detail === "tSeri" && !drawSeries.done) { drawSeries.done = true; drawSeries(); }
+    if (e.detail === "tLag" && !onShow._lag) { onShow._lag = true;
+      const M = order.map(a => order.map(b => { if (a === b) return [1,0]; const r = lagc.find(x => x.stasiun_A === a && x.stasiun_B === b), q = lagc.find(x => x.stasiun_A === b && x.stasiun_B === a);
+        return r ? [r.r_maks, r.lag_hari] : q ? [q.r_maks, -q.lag_hari] : [null,null]; }));
+      Plotly.newPlot("lag", [{ type:"heatmap", x:order, y:order, z:M.map(r=>r.map(c=>c[0])), zmin:-1, zmax:1, colorscale:"RdBu", reversescale:true,
+        text:M.map(r=>r.map(c=>c[1]===null?"":String(c[1]))), texttemplate:"%{text}", colorbar:{title:{text:"r maks"}, thickness:12},
+        hovertemplate:"baris %{y}, kolom %{x}<br>r %{z:.2f}, lag %{text} hari<extra></extra>" }], LAY({ yaxis:{autorange:"reversed"}, margin:{t:20,l:110,r:20,b:90} }), CFG); }
+    if (e.detail === "tEra" && !onShow._era && rvE.length) { onShow._era = true;
+      const o = order.map(s => rvE.find(r => r.stasiun === s)).filter(Boolean);
+      Plotly.newPlot("eraBar", [
+        { type:"bar", name:"r residu vs IB (harian)", x:o.map(r=>r.stasiun), y:o.map(r=>r.r_residu_IB), marker:{color:PAL[3]} },
+        { type:"bar", name:"r residu vs angin sejajar (harian)", x:o.map(r=>r.stasiun), y:o.map(r=>r.r_residu_angin_sejajar), marker:{color:PAL[0]} },
+        { type:"bar", name:"|r| residu vs angin melintang (harian)", x:o.map(r=>r.stasiun), y:o.map(r=>Math.abs(r.r_residu_angin_melintang)), marker:{color:PAL[1]} },
+        { type:"scatter", mode:"lines+markers", name:"R² regresi IB + angin", x:o.map(r=>r.stasiun), y:o.map(r=>r.R2_regresi), line:{color:"#0d0d0d", dash:"dot"} }],
+        LAY({ title:{text:"Apa yang menggerakkan residu muka laut? (utara → selatan)", font:{size:13}, x:0}, barmode:"group", yaxis:{title:"r atau R²", range:[0,1], gridcolor:"#ebebeb"},
+          legend:{orientation:"h", y:-0.25}, margin:{t:40,l:55,r:15,b:100} }), CFG);
+      $("eraTbl").innerHTML = `<table><tr><th>Stasiun</th><th>Hari</th><th>Std residu (cm)</th><th>r IB</th><th>Koef IB</th><th>Arah sumbu (°)</th><th>r angin sejajar</th><th>cm per m/s</th><th>r angin melintang</th><th>cm per m/s</th><th>R²</th></tr>` +
+        o.map(r => `<tr><td>${r.stasiun}</td><td class="n">${r.n_hari}</td><td class="n">${f(r.std_residu_cm,1)}</td><td class="n">${f(r.r_residu_IB)}</td><td class="n">${f(r.koef_IB,1)}</td><td class="n">${f(r.arah_sumbu_deg,0)}</td><td class="n">${f(r.r_residu_angin_sejajar)}</td><td class="n">${f(r.koef_angin_sejajar_cm_per_ms,2)}</td><td class="n">${f(r.r_residu_angin_melintang)}</td><td class="n">${f(r.koef_angin_melintang_cm_per_ms,2)}</td><td class="n">${f(r.R2_regresi)}</td></tr>`).join("") + "</table>";
+      $("eraSt").innerHTML = o.map(r => `<option>${r.stasiun}</option>`).join(""); $("eraSt").value = "Tanjong Pagar";
+      let eh = null;
+      const drawEra = async () => { if (!eh) eh = await csv("data/era5/era5_stasiun_harian.csv"); const st = $("eraSt").value;
+        const rows = eh.filter(r => r.stasiun === st), mm = {};
+        rows.forEach(r => { const k = String(r.tanggal).slice(0,7); const o = (mm[k] ||= { a:[], c:[], y:[] }); o.a.push(r.angin_sejajar_ms); o.c.push(r.angin_melintang_ms); });
+        resid.forEach(r => { const k = String(r[tcol]).slice(0,7); if (mm[k] && r[st] !== null && r[st] !== "" && isFinite(r[st])) mm[k].y.push(100*r[st]); });
+        const ks = Object.keys(mm).sort(), avg = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : null;
+        Plotly.react("eraSer", [{ x:ks, y:ks.map(k=>avg(mm[k].y)), name:"residu bulanan (cm)", line:{color:PAL[0], width:2} },
+          { x:ks, y:ks.map(k=>avg(mm[k].a)), name:"angin sejajar sumbu (m/s, + ke tenggara)", yaxis:"y2", line:{color:PAL[1], width:2, dash:"dot"} },
+          { x:ks, y:ks.map(k=>avg(mm[k].c)), name:"angin melintang (m/s, + ke timur laut)", yaxis:"y2", line:{color:PAL[2], width:2, dash:"dash"} }],
+          LAY({ title:{text:`${st}: residu muka laut vs angin, rata-rata bulanan`, font:{size:13}, x:0}, yaxis:{title:"cm", gridcolor:"#ebebeb", zerolinecolor:"#c4c4c4"},
+            yaxis2:{title:"m/s", overlaying:"y", side:"right", showgrid:false, zerolinecolor:"#c4c4c4"}, legend:{orientation:"h", y:-0.18}, margin:{t:40,l:55,r:55,b:70} }), CFG); };
+      $("eraSt").onchange = drawEra; drawEra(); }
+    if (e.detail === "tMus" && !onShow._mus) { onShow._mus = true;
+      const stCols = Object.keys(resid[0]).filter(k => k !== tcol);
+      Plotly.newPlot("clim", stCols.map((s,i) => { const sum = Array(12).fill(0), n = Array(12).fill(0);
+        resid.forEach(r => { const v = r[s]; if (v === null || v === "" || !isFinite(v)) return; const m = new Date(r[tcol]).getUTCMonth(); sum[m]+=v; n[m]++; });
+        return { type:"scatter", mode:"lines+markers", name:s, x:["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"], y:sum.map((v,k)=> n[k] ? 100*v/n[k] : null), line:{color:PAL[i%8]} }; }),
+        LAY({ title:{text:"Klimatologi bulanan residu (cm)", font:{size:13}, x:0}, yaxis:{title:"cm", gridcolor:"#ebebeb"}, legend:{font:{size:10}} }), CFG);
+      const saO = sa.slice().sort((a,b) => qcBy[a.stasiun].s_km - qcBy[b.stasiun].s_km);
+      Plotly.newPlot("sa", [{ type:"bar", name:"tahunan (Sa)", x:saO.map(r=>r.stasiun), y:saO.map(r=>100*r.amp_Sa_m), marker:{color:PAL[0]} },
+        { type:"bar", name:"setengah tahunan (Ssa)", x:saO.map(r=>r.stasiun), y:saO.map(r=>100*r.amp_Ssa_m), marker:{color:PAL[2]} },
+        ...(saAlt.length ? [{ type:"scatter", mode:"lines+markers", name:"Sa altimetri", x:saO.map(r=>r.stasiun), y:saO.map(r=>100*(saAlt.find(x=>x.stasiun===r.stasiun)||{}).amp_tahunan_Sa_sla_m), line:{color:PAL[0], dash:"dot"}, marker:{symbol:"diamond"} },
+          { type:"scatter", mode:"lines+markers", name:"Ssa altimetri", x:saO.map(r=>r.stasiun), y:saO.map(r=>100*(saAlt.find(x=>x.stasiun===r.stasiun)||{}).amp_setengah_tahunan_Ssa_sla_m), line:{color:PAL[2], dash:"dot"}, marker:{symbol:"diamond"} }] : [])],
+        LAY({ title:{text:"Amplitudo siklus tahunan dan setengah tahunan (cm)", font:{size:13}, x:0}, barmode:"group", yaxis:{title:"cm", gridcolor:"#ebebeb"}, legend:{orientation:"h", y:1.1}, margin:{t:50,l:50,r:10,b:80} }), CFG);
+      const BL = ["","Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+      $("saTbl").innerHTML = saAlt.length ? `<table><tr><th>Stasiun</th><th>Sa stasiun (cm)</th><th>Puncak stasiun</th><th>Sa altimetri (cm)</th><th>Puncak altimetri</th><th>Jarak sel (km)</th></tr>` +
+        saO.map(r => { const a = saAlt.find(x => x.stasiun === r.stasiun) || {}; return `<tr><td>${r.stasiun}</td><td class="n">${f(100*r.amp_Sa_m,1)}</td><td>${BL[r.bulan_puncak_Sa]}</td><td class="n">${f(100*a.amp_tahunan_Sa_sla_m,1)}</td><td>${BL[a.bulan_puncak_Sa_sla]||"–"}</td><td class="n">${f(a.jarak_sel_km,1)}</td></tr>`; }).join("") + "</table>" : ""; }
+  });
+
+  // ================= PREDIKSI VS HASIL
+  const status = (r) => { const t = String(r.status); return [/^sesuai/.test(t) ? "ok" : /tidak terbukti/.test(t) ? "bad" : "warn", t]; };
+  const pvRows = pv.map(r => ({ ...r, _st: status(r) }));
+  const pvCounts = { ok: 0, warn: 0, bad: 0 };
+  pvRows.forEach(r => pvCounts[r._st[0]]++);
+  $("pvSummary").innerHTML = [
+    ["Total parameter", pvRows.length, "Prediksi H3 dievaluasi"],
+    ["Sesuai", pvCounts.ok, `${Math.round(100 * pvCounts.ok / (pvRows.length || 1))}% berada di rentang`],
+    ["Perlu catatan", pvCounts.warn, "Meleset atau pola berbeda"],
+    ["Tidak terbukti", pvCounts.bad, "Hipotesis ditolak data"]
+  ].map(([l, v, s]) => `<div class="h8Stat"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
+  const renderPV = (filter = "all") => {
+    const shown = filter === "all" ? pvRows : pvRows.filter(r => r._st[0] === filter);
+    $("pv").innerHTML = `<table><thead><tr><th scope="col">Besaran</th><th scope="col">Prediksi H3</th><th scope="col">Hasil data</th><th scope="col">Status</th></tr></thead><tbody>` +
+      shown.map(r => `<tr><td>${com(r.besaran)}</td><td class="n">${com(r.prediksi_H3)}</td><td>${com(r.hasil)}</td><td><span class="chip ${r._st[0]}">${r._st[1]}</span></td></tr>`).join("") + "</tbody></table>";
+  };
+  renderPV("all");
+  $("pvFilter").onclick = e => {
+    const b = e.target.closest("[data-pv]"); if (!b) return;
+    $("pvFilter").querySelectorAll("[data-pv]").forEach(x => x.classList.toggle("on", x === b));
+    renderPV(b.dataset.pv);
+  };
+
+  // ================= UJI KLAIM
+  $("klaimTop").innerHTML = `
+    <div class="verdict"><div class="big">Benar sebagian</div><div>Sebagian besar selat dikuasai gelombang progresif dari Laut Andaman (pantulan lemah, fase naik terus).
+      Tetapi amplitudonya menguat tajam di zona tengah, dan di ujung selatan gelombang dari arah Singapura lebih besar daripada gelombang dari utara (r sampai ${f(rSouthMax,1)}).
+      Hipotesis H4 (Dumai di zona gelombang berdiri): <b>${(pv.find(r => /H4/.test(r.besaran)) || {}).status || "lihat tabel prediksi"}</b>.</div></div>
+    <div class="evid">
+      <div class="ev"><div class="t">Bukti 1 · Rasio pantul r</div><div class="val">${f(all.r_median)}</div><div class="k">progresif 0, berdiri 1</div>
+        <div class="note">median; 90% titik &lt; ${f(all.r_p90)}; Dumai ${f(dm.r)}${sSouth ? `; r &gt; 1 mulai s ≈ ${f(sSouth,0)} km` : ""}</div></div>
+      <div class="ev"><div class="t">Bukti 2 · Beda fase elevasi–arus</div><div class="val">${f(all.dphi_median_deg,0)}°</div><div class="k">progresif 0°, berdiri 90°</div>
+        <div class="note">median sepanjang sumbu; Dumai ${f(dm.dphi_lipat_deg,0)}°</div></div>
+      <div class="ev"><div class="t">Bukti 3 · Fase M2 stasiun</div><div class="val">+${f(dPh,0)}°</div><div class="k">naik terus / lompat 180°</div>
+        <div class="note">naik terus ${order[0]} → ${order[order.length-1]}. Lihat juga layer "Fase M2" dan animasi "Elevasi sesaat" di <a href="#peta">peta</a>.</div></div>
+    </div>`;
+  const fitMid = Math.max(...fitc.filter(r => r.s_km > 300 && r.s_km < 600).map(r => r.amp_fit_m)), tpxoPeak = Math.max(...fitc.map(r => r.amp_tpxo_m));
+  $("klaimFail").innerHTML = `<h3 style="margin-top:2px">Satu tempat teori sederhana gagal: Kelang (zona tengah)</h3>
+    <p style="margin:0">Model dua gelombang di kanal seragam tanpa gesekan hanya memberi amplitudo maksimum ${f(fitMid)} m di zona tengah, sedangkan TPXO memberi ${f(tpxoPeak)} m dan stasiun Kelang mengukur ${f(kel.amp_m)} m
+    (rms salah fit zona tengah ${f(mid.rms_salah_fit_m)} m). Selat mendangkal dari ${f(zone("utara").H_rata_m,0)} m ke ${f(mid.H_rata_m,0)} m dan menyempit, sehingga asumsi kanal seragam tidak berlaku (hukum Green).
+    Panjang gelombang semu zona tengah ${f(mid.lambda_semu_km,0)} km vs teori √(gH) ${f(mid.lambda_teori_km,0)} km.</p>`;
+  onShow.klaim = () => { if (onShow._kl) return; onShow._kl = true;
+    if (ffS.length) {
+      fetch("data/web/sst_front.json").then(r => r.json()).then(j => $("ffThr").textContent = f(j.ambang_C_per_km, 4)).catch(() => {});
+      const xc = ffS.map(r => (r.S_bawah + r.S_atas)/2);
+      Plotly.newPlot("ffS", [["frek_front_semua","semua musim",PAL[0]],["frek_front_DJF","DJF (monsun timur laut)",PAL[1]],["frek_front_JJA","JJA (monsun barat daya)",PAL[2]]].map(([k,n,c]) =>
+        ({ x:xc, y:ffS.map(r => r[k]), name:n, mode:"lines+markers", line:{color:c, width:2} })),
+        LAY({ title:{text:"Frekuensi front SST per kelas S", font:{size:13}, x:0}, xaxis:{title:"S = log₁₀(h/Û³)", gridcolor:"#ebebeb"}, yaxis:{title:"% hari ber-front", gridcolor:"#ebebeb", rangemode:"tozero"},
+          legend:{orientation:"h", y:-0.25}, margin:{t:40,l:55,r:15,b:90},
+          shapes:[{type:"line", x0:2.7, x1:2.7, yref:"paper", y0:0, y1:1, line:{dash:"dash", color:"#888"}}],
+          annotations:[{x:2.7, y:1, yref:"paper", text:"S = 2,7", showarrow:false, yanchor:"bottom", font:{size:10, color:"#666"}}] }), CFG);
+      Plotly.newPlot("ffAx", [
+        { x:ffAx.map(r=>r.s_km), y:ffAx.map(r=>r.frek_front_DJF), name:"frek. front DJF (%)", line:{color:PAL[1], width:2} },
+        { x:ffAx.map(r=>r.s_km), y:ffAx.map(r=>r.frek_front_JJA), name:"frek. front JJA (%)", line:{color:PAL[2], width:2} },
+        { x:ffAx.map(r=>r.s_km), y:ffAx.map(r=>r.U_sumbu_ms), name:"arus M2 sumbu (m/s)", yaxis:"y2", line:{color:"#0d0d0d", width:2, dash:"dot"} }],
+        LAY({ title:{text:"Sepanjang sumbu selat (utara → selatan)", font:{size:13}, x:0}, xaxis:{title:"Jarak dari mulut utara (km)", gridcolor:"#ebebeb"},
+          yaxis:{title:"% hari ber-front", gridcolor:"#ebebeb", rangemode:"tozero"}, yaxis2:{title:"m/s", overlaying:"y", side:"right", showgrid:false, rangemode:"tozero"},
+          legend:{orientation:"h", y:-0.25}, margin:{t:40,l:55,r:50,b:90},
+          shapes:[{type:"line", x0:sD, x1:sD, yref:"paper", y0:0, y1:1, line:{color:DUMAI, dash:"dash", width:1}}] }), CFG);
+      const cor = (a, b) => { const ma = a.reduce((x,y)=>x+y,0)/a.length, mb = b.reduce((x,y)=>x+y,0)/b.length;
+        let sxy = 0, sxx = 0, syy = 0; a.forEach((v,i) => { sxy += (v-ma)*(b[i]-mb); sxx += (v-ma)**2; syy += (b[i]-mb)**2; }); return sxy/Math.sqrt(sxx*syy); };
+      const okA = ffAx.filter(r => isFinite(r.frek_front_semua) && isFinite(r.S_sumbu));
+      const lo = ffS.filter(r => r.S_atas <= 3), hi = ffS.filter(r => r.S_bawah >= 4 && r.S_atas <= 4.75), mean = a => a.reduce((x,r)=>x+r.frek_front_semua,0)/a.length;
+      $("ffTxt").innerHTML = `Rata-rata frekuensi front di zona teraduk/transisi (S ≤ 3): <b>${f(mean(lo),1)}%</b> hari, di zona dapat berlapis (S 4–4,75): <b>${f(mean(hi),1)}%</b>.
+        Sepanjang sumbu, korelasi frekuensi front dengan S = <b>${f(cor(okA.map(r=>r.frek_front_semua), okA.map(r=>r.S_sumbu)))}</b> dan dengan arus M2 = <b>${f(cor(okA.map(r=>r.frek_front_semua), okA.map(r=>r.U_sumbu_ms)))}</b>.
+        Front lebih sering di zona arus kuat dan transisi, tetapi tidak memuncak tajam di S ≈ 2,7: SST OSTIA 0,05° (resolusi efektif lebih kasar) dan stratifikasi tropis yang lemah membuat front pasut sulit dipisahkan dari front pantai/sungai dan front monsun.`;
+    }
+    const vline = (xr, yr) => ({type:"line", xref:xr, x0:sD, x1:sD, yref:`${yr} domain`, y0:0, y1:1, line:{color:DUMAI, dash:"dash", width:1}});
+    Plotly.newPlot("prof", [
+      { x:fitc.map(r=>r.s_km), y:fitc.map(r=>r.amp_tpxo_m), name:"TPXO10", line:{color:"#0d0d0d", width:2} },
+      { x:fitc.map(r=>r.s_km), y:fitc.map(r=>r.amp_fit_m), name:`fit 2 gelombang (λ = ${f2.lambda_km} km)`, line:{color:PAL[1], dash:"dash"} },
+      { x:obs.map(o=>o.x), y:obs.map(o=>o.A), text:obs.map(o=>o.s), mode:"markers", name:"stasiun (UTide)", marker:{size:10, color:PAL[0], line:{color:"#fff", width:1.5}}, error_y:{type:"data", array:obs.map(o=>o.eA)} },
+      { x:fitc.map(r=>r.s_km), y:fitc.map(r=>r.fase_tpxo_rel_deg), line:{color:"#0d0d0d", width:2}, xaxis:"x2", yaxis:"y2", showlegend:false },
+      { x:fitc.map(r=>r.s_km), y:fitc.map(r=>r.fase_fit_rel_deg), line:{color:PAL[1], dash:"dash"}, xaxis:"x2", yaxis:"y2", showlegend:false },
+      { x:fitc.map(r=>r.s_km), y:fitc.map(r=>360*r.s_km/lamT), name:`progresif murni (λ = ${lamT.toFixed(0)} km)`, line:{color:"#9aa4b1", dash:"dot"}, xaxis:"x2", yaxis:"y2" },
+      { x:obs.map(o=>o.x), y:obsPh, text:obs.map(o=>o.s), mode:"markers", marker:{size:10, color:PAL[0], line:{color:"#fff", width:1.5}}, xaxis:"x2", yaxis:"y2", showlegend:false }
+    ], LAY({ grid:{rows:2, columns:1, pattern:"independent", roworder:"top to bottom"}, yaxis:{title:"Amplitudo M2 (m)", gridcolor:"#ebebeb"}, yaxis2:{title:"Fase M2 relatif (°)", gridcolor:"#ebebeb"},
+      xaxis2:{title:"Jarak dari mulut utara (km)"}, legend:{orientation:"h", y:1.1}, margin:{t:50,l:60,r:20,b:50}, shapes:[vline("x","y"), vline("x2","y2")],
+      annotations:[{x:sD, y:0, xref:"x", yref:"y domain", text:"Dumai", showarrow:false, font:{color:DUMAI}, xanchor:"left", yanchor:"bottom", xshift:4},
+        ...obs.map(o => ({x:o.x, y:o.A, xref:"x", yref:"y", text:o.s, showarrow:false, yshift:14, font:{size:10, color:"#3b4655"}}))] }), CFG);
+    Plotly.newPlot("decomp", [
+      { x:m2.map(r=>r.s_km), y:m2.map(r=>r.eta_plus), name:"η+ (dari utara)", line:{color:PAL[1], width:2} },
+      { x:m2.map(r=>r.s_km), y:m2.map(r=>r.eta_minus), name:"η− (dari selatan / pantulan)", line:{color:PAL[0], width:2} },
+      { x:m2.map(r=>r.s_km), y:m2.map(r=>r.r), name:"r", line:{color:"#0d0d0d", width:2}, xaxis:"x2", yaxis:"y2" },
+      { x:m2.map(r=>r.s_km), y:m2.map(r=>r.dphi_lipat), name:"beda fase elevasi–arus (°)", line:{color:PAL[5], width:2}, xaxis:"x2", yaxis:"y3" }
+    ], LAY({ grid:{rows:2, columns:1, pattern:"independent", roworder:"top to bottom"}, yaxis:{title:"Amplitudo (m)", gridcolor:"#ebebeb"},
+      yaxis2:{title:"r", range:[0,2.2], gridcolor:"#ebebeb"}, yaxis3:{title:"Beda fase (°)", overlaying:"y2", side:"right", range:[0,100], showgrid:false},
+      xaxis2:{title:"Jarak dari mulut utara (km)"}, legend:{orientation:"h", y:1.1}, margin:{t:50,l:60,r:60,b:50},
+      shapes:[{type:"line", xref:"x2", x0:0, x1:Lstr, yref:"y2", y0:1, y1:1, line:{dash:"dot", color:"#5b7083"}}, vline("x","y"), vline("x2","y2")] }), CFG);
+  };
+
+  // ================= KALKULATOR
+  const DEF = { cH:Math.round(Hm), cL:Math.round(Lstr/10)*10, cR:+f2.rasio_selatan_utara.toFixed(2), cTh:0, cSh:+pD.H_m.toFixed(1), cSu:+pD.U.toFixed(2), cCon:"12.4206012" };
+  const setDef = () => Object.entries(DEF).forEach(([k,v]) => $(k).value = v); setDef();
+  function calc() {
+    const Hc = +$("cH").value, Lc = +$("cL").value, T = +$("cCon").value, r = +$("cR").value, th = +$("cTh").value*RAD, hS = +$("cSh").value, uS = +$("cSu").value;
+    $("oH").textContent = Hc+" m"; $("oL").textContent = Lc+" km"; $("oR").textContent = f(r); $("oTh").textContent = $("cTh").value+"°"; $("oSh").textContent = f(hS,1)+" m"; $("oSu").textContent = f(uS)+" m/s";
+    const c = Math.sqrt(9.81*Hc), lam = c*T*3.6, T0 = 4*Lc*1000/c/3600, Sv = Math.log10(hS/uS**3);
+    const cls = Sv < 2.5 ? ["n","teraduk penuh"] : Sv <= 3 ? ["n","zona front"] : ["n","dapat berlapis"];
+    $("cOut").innerHTML = [["c = √(gH)", f(c,1)+" m/s",""],["λ = cT", f(lam,0)+" km",""],["L / λ", f(Lc/lam), ""],["Fase total bila progresif", f(360*Lc/lam,0)+"°", `data stasiun: ${f(dPh,0)}°`],
+      ["T₀ = 4L/√(gH)", f(T0,1)+" jam", `T₀/T = ${f(T0/T)}`],["S = log₁₀(h/Û³)", f(Sv), `<span class="chip ${cls[0]}">${cls[1]}</span>`]]
+      .map(([l,v,x]) => `<div class="out"><div class="l">${l}</div><div class="v">${v}</div><div class="f">${x}</div></div>`).join("");
+    const k = 2*Math.PI/lam, xs = Array.from({length:181}, (_,i) => i*Lc/180), A0 = f2.amp_dari_utara_m; let prev = 0;
+    const res = xs.map(x => { const re = A0*(Math.cos(-k*x) + r*Math.cos(k*x+th)), im = A0*(Math.sin(-k*x) + r*Math.sin(k*x+th));
+      let ph = -Math.atan2(im, re)/RAD; ph = unwrapTo(ph, prev); prev = ph; return [Math.hypot(re, im), ph]; });
+    Plotly.react("calcPlot", [{ x:fitc.map(r=>r.s_km), y:fitc.map(r=>r.amp_tpxo_m), name:"TPXO10", line:{color:"#0d0d0d", width:2} },
+      { x:xs, y:res.map(v=>v[0]), name:"model kalkulator", line:{color:PAL[1], width:2.5} },
+      { x:fitc.map(r=>r.s_km), y:fitc.map(r=>r.fase_tpxo_rel_deg), line:{color:"#0d0d0d", width:2}, xaxis:"x2", yaxis:"y2", showlegend:false },
+      { x:xs, y:res.map(v=>v[1]-res[0][1]), line:{color:PAL[1], width:2.5}, xaxis:"x2", yaxis:"y2", showlegend:false }],
+      LAY({ grid:{rows:2, columns:1, pattern:"independent", roworder:"top to bottom"}, yaxis:{title:"Amplitudo (m)", range:[0,2], gridcolor:"#ebebeb"}, yaxis2:{title:"Fase relatif (°)", gridcolor:"#ebebeb"},
+        xaxis:{range:[0, Math.max(Lc, Lstr)]}, xaxis2:{title:"Jarak dari mulut utara (km)", range:[0, Math.max(Lc, Lstr)]}, legend:{orientation:"h", y:1.12}, margin:{t:40,l:60,r:20,b:50} }), CFG);
+  }
+  ["cH","cL","cR","cTh","cSh","cSu","cCon"].forEach(id => $(id).addEventListener("input", calc));
+  $("cReset").onclick = () => { setDef(); calc(); };
+  onShow.kalkulator = calc;
+  show(location.hash.slice(1) || "peta");
+}
+main();
+</script>
+</body>
+</html>

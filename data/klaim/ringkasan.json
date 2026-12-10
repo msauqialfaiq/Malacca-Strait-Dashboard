@@ -1,0 +1,40 @@
+{
+ "panjang_km": 915.0,
+ "H_rata_m": 39.414278223684214,
+ "c_ms": 19.663521286238183,
+ "lambda_teori_km": 879.2379219026719,
+ "lambda_fit_km": 830.0,
+ "kenaikan_fase_stasiun_deg": 352.39188,
+ "kenaikan_fase_tpxo_deg": 352.78159,
+ "stasiun_utara": "Ko Taphao Noi",
+ "stasiun_selatan": "Tanjong Pagar",
+ "r_median": 0.280765,
+ "r_p90": 0.5349349999999999,
+ "dphi_median_deg": 17.909765,
+ "dphi_frac_lt30": 0.6677631578947368,
+ "r_maks_selatan": 1.95532,
+ "s_r_lebih_1_km": 873.0,
+ "amp_dari_utara_m": 0.7541,
+ "amp_dari_selatan_m": 0.1981,
+ "amp_fit_maks_tengah_m": 0.95223,
+ "amp_tpxo_maks_m": 1.36265,
+ "stasiun_amp_maks": "Kelang",
+ "amp_stasiun_maks_m": 1.37691,
+ "dumai": {
+  "s_km": 609.0,
+  "lon": 101.7298,
+  "lat": 2.1758,
+  "jarak_ke_dumai_km": 62.0659,
+  "r": 0.4101,
+  "dphi_lipat_deg": 14.6503,
+  "amp_m": 0.707,
+  "U_ms": 0.8318,
+  "H_m": 36.7807
+ },
+ "U_maks": {
+  "s_km": 609.0,
+  "lon": 101.72982,
+  "lat": 2.17582,
+  "U_ms": 0.83184
+ }
+}

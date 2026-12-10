@@ -1,0 +1,23 @@
+{
+ "sumber": "OSTIA reprocessed (SST_GLO_SST_L4_REP_OBSERVATIONS_010_011), 2007-2012",
+ "metode": "|grad SST| setelah filter median 3x3 > 0.0137 C/km",
+ "ambang_C_per_km": 0.01372228616788675,
+ "nx": 220,
+ "ny": 200,
+ "lon0": 95.0250015258789,
+ "lat0": -1.475000023841858,
+ "dlon": 0.049999985843896866,
+ "dlat": 0.05000000447034836,
+ "variabel": [
+  "frek_semua",
+  "frek_DJF",
+  "frek_JJA"
+ ],
+ "skala": [
+  0.003125,
+  0.003125,
+  0.003125
+ ],
+ "satuan": "% hari",
+ "urutan": "variabel, baris (selatan ke utara), kolom"
+}

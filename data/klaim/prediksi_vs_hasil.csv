@@ -1,0 +1,11 @@
+besaran,prediksi_H3,hasil,status
+Panjang selat L (km),~800 [A],915,meleset +14%
+Kedalaman rata-rata sumbu H (m),30-50 [A],"39 (median 36; utara 62, selatan 24)",sesuai
+Cepat rambat sqrt(gH) (m/s),17-22,20,sesuai
+Panjang gelombang M2 (km),767-990,teori 879; fit dua gelombang 830,sesuai
+L / lambda,0.81-1.04,1.04 (teori); 1.10 (fit),sesuai
+Total beda fase M2 sepanjang selat (deg),291-375,stasiun 352 (Ko Taphao Noi -> Tanjong Pagar); TPXO 353,sesuai
+Amplitudo M2 (m),~1.0 [A],stasiun 0.61-1.38 (maks Kelang),"orde benar, pola tidak"
+Rasio gelombang pantul r = |eta-|/|eta+|,< 0.5 [A],median 0.28; 90% titik < 0.53; fit 0.26,sesuai
+Beda fase elevasi-arus (deg),0-30 [A],median 18; 67% titik < 30,sesuai
+Dumai di zona gelombang berdiri (H4),ya,"r = 0.41, beda fase 15 deg di s = 609 km",tidak terbukti

@@ -1,0 +1,29 @@
+stasiun_A,stasiun_B,r_maks,lag_hari
+Ko Taphao Noi,Langkawi,0.9686,0
+Ko Taphao Noi,Penang,0.9657,0
+Ko Taphao Noi,Lumut,0.9538,0
+Ko Taphao Noi,Kelang,0.8406,0
+Ko Taphao Noi,Keling,0.7846,0
+Ko Taphao Noi,Kukup,0.5549,0
+Ko Taphao Noi,Tanjong Pagar,-0.1865,-30
+Langkawi,Penang,0.9833,0
+Langkawi,Lumut,0.9516,0
+Langkawi,Kelang,0.8299,0
+Langkawi,Keling,0.7461,0
+Langkawi,Kukup,0.4753,0
+Langkawi,Tanjong Pagar,-0.3190,-29
+Penang,Lumut,0.9744,0
+Penang,Kelang,0.8708,0
+Penang,Keling,0.8013,0
+Penang,Kukup,0.5498,0
+Penang,Tanjong Pagar,-0.2478,-29
+Lumut,Kelang,0.9162,0
+Lumut,Keling,0.8736,0
+Lumut,Kukup,0.6633,0
+Lumut,Tanjong Pagar,0.2289,24
+Kelang,Keling,0.8554,0
+Kelang,Kukup,0.6870,0
+Kelang,Tanjong Pagar,0.2495,12
+Keling,Kukup,0.9198,0
+Keling,Tanjong Pagar,0.4766,0
+Kukup,Tanjong Pagar,0.7450,0

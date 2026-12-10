@@ -1,0 +1,12 @@
+{
+ "sumber": "BATNAS v1.5 (Badan Informasi Geospasial), BATNAS_095E-100E_000-05N_MSL_v1.5.tif, BATNAS_095E-100E_05N-10N_MSL_v1.5.tif, BATNAS_100E-105E_000-05N_MSL_v1.5.tif, BATNAS_100E-105E_05N-10N_MSL_v1.5.tif",
+ "nx": 1200,
+ "ny": 1200,
+ "lon0": 95.00416666666666,
+ "lat0": 0.004166666666666667,
+ "dlon": 0.008333333333333333,
+ "dlat": 0.008333333333333333,
+ "scale": 0.168017265625,
+ "satuan": "m (kedalaman positif, rata-rata piksel laut dalam sel 1/120 derajat)",
+ "urutan": "baris = lintang (selatan ke utara), kolom = bujur (barat ke timur)"
+}
