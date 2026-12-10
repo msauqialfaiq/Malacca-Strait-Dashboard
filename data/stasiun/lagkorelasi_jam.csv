@@ -1,29 +1,29 @@
 stasiun_A,stasiun_B,lag_jam,r_maks,n_jam,puncak_valid
-Ko Taphao Noi,Langkawi,1,0.9230,52571,1
-Ko Taphao Noi,Penang,2,0.8767,52403,1
-Ko Taphao Noi,Lumut,5,0.8289,49593,1
-Ko Taphao Noi,Kelang,6,0.6787,49219,1
-Ko Taphao Noi,Keling,9,0.5816,51707,1
-Ko Taphao Noi,Kukup,-12,0.5150,52299,1
-Ko Taphao Noi,Tanjong Pagar,12,0.3431,52372,1
-Langkawi,Penang,1,0.9250,52438,1
-Langkawi,Lumut,4,0.8539,49628,1
-Langkawi,Kelang,6,0.7096,49219,1
-Langkawi,Keling,8,0.6008,51742,1
-Langkawi,Kukup,12,0.5317,52333,1
-Langkawi,Tanjong Pagar,12,0.2967,52406,1
-Penang,Lumut,3,0.8814,49629,1
-Penang,Kelang,5,0.7237,49052,1
-Penang,Keling,8,0.5848,51575,1
-Penang,Kukup,11,0.4825,52167,1
-Penang,Tanjong Pagar,11,0.2440,52240,0
-Lumut,Kelang,1,0.7941,46245,1
-Lumut,Keling,4,0.6857,48877,1
-Lumut,Kukup,7,0.5267,49364,1
-Lumut,Tanjong Pagar,7,0.3090,49437,1
-Kelang,Keling,3,0.6713,48360,1
-Kelang,Kukup,6,0.5676,48952,1
-Kelang,Tanjong Pagar,-6,0.2958,49099,1
-Keling,Kukup,3,0.8252,51486,1
-Keling,Tanjong Pagar,3,0.4502,51559,1
-Kukup,Tanjong Pagar,0,0.6853,52157,1
+Ko Taphao Noi,Langkawi,-2,0.9473,52434,1
+Ko Taphao Noi,Penang,-3,0.9534,52198,1
+Ko Taphao Noi,Lumut,-3,0.9302,49119,1
+Ko Taphao Noi,Kelang,-1,0.7629,48478,1
+Ko Taphao Noi,Keling,-1,0.7758,51443,1
+Ko Taphao Noi,Kukup,1,0.6067,51911,1
+Ko Taphao Noi,Tanjong Pagar,21,0.2852,52091,1
+Langkawi,Penang,-1,0.9660,52302,1
+Langkawi,Lumut,0,0.9587,49224,1
+Langkawi,Kelang,1,0.7845,48479,1
+Langkawi,Keling,3,0.8001,51543,1
+Langkawi,Kukup,6,0.6142,52008,1
+Langkawi,Tanjong Pagar,72,0.2424,52142,0
+Penang,Lumut,1,0.9764,49223,1
+Penang,Kelang,2,0.8124,48244,1
+Penang,Keling,4,0.7769,51307,1
+Penang,Kukup,6,0.5881,51773,1
+Penang,Tanjong Pagar,72,0.2295,51907,0
+Lumut,Kelang,1,0.8264,45165,1
+Lumut,Keling,3,0.8221,48403,1
+Lumut,Kukup,5,0.6530,48695,1
+Lumut,Tanjong Pagar,72,0.2404,48828,0
+Kelang,Keling,1,0.7411,47486,1
+Kelang,Kukup,2,0.6009,47953,1
+Kelang,Tanjong Pagar,1,0.2506,48290,1
+Keling,Kukup,2,0.9451,51020,1
+Keling,Tanjong Pagar,1,0.5800,51221,1
+Kukup,Tanjong Pagar,0,0.7319,51690,1

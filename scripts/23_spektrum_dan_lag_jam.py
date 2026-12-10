@@ -1,4 +1,8 @@
-"""Compute Welch PSD spectra and hourly residual lag-correlations for UHSLC stations."""
+"""Compute Welch PSD spectra and hourly residual lag-correlations for UHSLC stations.
+
+Lag-korelasi jam-an memakai residu yang disaring Godin (A24*A24*A25, low-pass ~40 jam).
+Porsi varians residu jam-an di pita pasut (> 0,8 cpd) ditulis ke data/stasiun/residu_pasut_sisa.csv
+sebagai bukti mengapa penyaringan diperlukan."""
 import csv
 import gzip
 from datetime import datetime, timezone
@@ -126,6 +130,24 @@ def weighted_welch(tot_segs, res_segs, nperseg):
     return freqs, acc_tot / wsum, acc_res / wsum
 
 
+def running_mean(arr, n):
+    """Rata-rata bergerak n jam (terpusat); NaN bila ada satu nilai kosong di jendela."""
+    finite = np.isfinite(arr)
+    x = np.where(finite, arr, 0.0)
+    k = np.ones(n)
+    s = np.convolve(x, k, mode="same")
+    c = np.convolve(finite.astype(float), k, mode="same")
+    out = s / n
+    out[c < n - 1e-9] = np.nan
+    return out
+
+
+def godin_lowpass(arr):
+    """Filter Godin A24*A24*A25 (Godin 1972): membuang pita diurnal dan semidiurnal,
+    menyisakan sinyal non-pasut berperiode > ~2 hari."""
+    return running_mean(running_mean(running_mean(arr, 24), 24), 25)
+
+
 def boxcar_3h(arr):
     out = np.full_like(arr, np.nan)
     for i in range(1, len(arr) - 1):
@@ -141,13 +163,16 @@ def main():
 
     res_smooth = {}
     spec_rows = []
+    leak_rows = []
     for st in stations:
         name = st["stasiun"]
         raw = load_station_hourly(st["uhslc_id"])
         res_raw, mean_val = harmonic_residual(raw)
         tot_centered = fill_short_gaps(raw - mean_val, max_gap=3)
         res_filled = fill_short_gaps(res_raw, max_gap=3)
-        res_smooth[name] = boxcar_3h(res_raw)
+        # Residu jam-an dari kecocokan 12 konstituen tanpa koreksi nodal masih menyimpan pasut sisa,
+        # jadi lag-korelasi dihitung dari residu yang sudah disaring Godin (low-pass ~40 jam).
+        res_smooth[name] = godin_lowpass(res_filled)
 
         segs_2048 = contiguous_segments(tot_centered, min_len=2048)
         if len(segs_2048) >= 2:
@@ -164,6 +189,9 @@ def main():
             res_segs = contiguous_segments(res_filled, min_len=512)
 
         freqs, psd_tot, psd_res = weighted_welch(tot_segs, res_segs, nperseg)
+        band = freqs > 0.8
+        frac_tide = float(np.trapezoid(psd_res[band], freqs[band]) / np.trapezoid(psd_res, freqs))
+        leak_rows.append((name, f"{100 * frac_tide:.1f}", f"{100 * np.nanstd(res_raw):.1f}"))
         mask = (freqs >= 0.02) & (freqs <= 4.5)
         for fq, pt, pr in zip(freqs[mask], psd_tot[mask], psd_res[mask]):
             spec_rows.append((name, f"{fq:.5f}", f"{pt:.5e}", f"{pr:.5e}"))
@@ -174,6 +202,11 @@ def main():
         w = csv.writer(fh)
         w.writerow(["stasiun", "freq_cpd", "psd_total", "psd_residu"])
         w.writerows(spec_rows)
+
+    with open("data/stasiun/residu_pasut_sisa.csv", "w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        w.writerow(["stasiun", "porsi_varians_pita_pasut_persen", "std_residu_jam_cm"])
+        w.writerows(leak_rows)
 
     lag_rows = []
     lags = list(range(-72, 73))
