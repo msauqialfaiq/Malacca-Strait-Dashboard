@@ -1,75 +1,39 @@
 {
-  "_catatan": "Prediksi dari proposal H3. 'asumsi': true = input asumsi [A]. Nilai hasil & status dihitung oleh scripts/22_klaim.py.",
+  "_catatan": "Prediksi dari proposal H3 (tabel bagian 5 'Prediksi Kuantitatif (dikunci)', hipotesis H1-H4, dan Gambar 2). 'asumsi': true = input asumsi [A] di proposal. Baris bersumber 'turunan' dihitung langsung dari baris proposal tanpa asumsi baru. Nilai hasil & status dihitung oleh scripts/22_klaim.py.",
   "baris": [
-    {
-      "kunci": "L_km",
-      "besaran": "Panjang selat L (km)",
-      "prediksi": "~800",
-      "asumsi": true,
-      "sumber_H3": "Proposal H3 [A] (estimasi peta)"
-    },
-    {
-      "kunci": "H_m",
-      "besaran": "Kedalaman rata-rata sumbu H (m)",
-      "prediksi": "30-50",
-      "asumsi": true,
-      "sumber_H3": "Proposal H3 [A] (batimetri umum)"
-    },
-    {
-      "kunci": "c_ms",
-      "besaran": "Cepat rambat sqrt(gH) (m/s)",
-      "prediksi": "17-22",
-      "asumsi": false,
-      "sumber_H3": "Turunan H3 dari sqrt(gH)"
-    },
-    {
-      "kunci": "lambda_km",
-      "besaran": "Panjang gelombang M2 (km)",
-      "prediksi": "767-990",
-      "asumsi": false,
-      "sumber_H3": "Turunan H3 dari c*T_M2"
-    },
-    {
-      "kunci": "L_lambda",
-      "besaran": "L / lambda",
-      "prediksi": "0.81-1.04",
-      "asumsi": false,
-      "sumber_H3": "Turunan H3 dari L/lambda"
-    },
-    {
-      "kunci": "fase_total",
-      "besaran": "Total beda fase M2 sepanjang selat (deg)",
-      "prediksi": "291-375",
-      "asumsi": false,
-      "sumber_H3": "Turunan H3 dari 360*L/lambda"
-    },
-    {
-      "kunci": "amp_m2",
-      "besaran": "Amplitudo M2 (m)",
-      "prediksi": "~1.0",
-      "asumsi": true,
-      "sumber_H3": "Proposal H3 [A] (kanal seragam)"
-    },
-    {
-      "kunci": "r",
-      "besaran": "Rasio gelombang pantul r = |eta-|/|eta+|",
-      "prediksi": "< 0.5",
-      "asumsi": true,
-      "sumber_H3": "Asumsi pelengkap H3 [A] (progresif dominan)"
-    },
-    {
-      "kunci": "dphi",
-      "besaran": "Beda fase elevasi-arus (deg)",
-      "prediksi": "0-30",
-      "asumsi": true,
-      "sumber_H3": "Asumsi pelengkap H3 [A] (progresif dominan)"
-    },
-    {
-      "kunci": "H4",
-      "besaran": "Dumai di zona gelombang berdiri (H4)",
-      "prediksi": "ya",
-      "asumsi": false,
-      "sumber_H3": "Hipotesis H4 proposal (Yanagi)"
-    }
+    {"kunci": "L_km", "besaran": "Panjang selat L (km)", "prediksi": "~800", "asumsi": true,
+     "sumber_H3": "Proposal H3 tabel 5, baris lambda M2 (\"panjang selat ~800 km\") [A]"},
+    {"kunci": "H_m", "besaran": "Kedalaman rata-rata sumbu H (m)", "prediksi": "30-50", "asumsi": true,
+     "sumber_H3": "Proposal H3 tabel 5, baris lambda M2 (H = 30-50 m) [A]"},
+    {"kunci": "c_ms", "besaran": "Cepat rambat sqrt(gH) (m/s)", "prediksi": "17-22", "asumsi": false,
+     "sumber_H3": "Turunan langsung dari H = 30-50 m di proposal"},
+    {"kunci": "lambda_km", "besaran": "Panjang gelombang M2 (km)", "prediksi": "770-990", "asumsi": false,
+     "sumber_H3": "Proposal H3 tabel 5, baris lambda M2"},
+    {"kunci": "L_lambda", "besaran": "L / lambda", "prediksi": "0.81-1.04", "asumsi": false,
+     "sumber_H3": "Turunan dari proposal: lambda 770-990 km \"~ panjang selat (~800 km)\""},
+    {"kunci": "grad_fase", "besaran": "Gradien fase M2 bila progresif murni (deg/100 km)", "prediksi": "36-47", "asumsi": false,
+     "sumber_H3": "Proposal H3 tabel 5, baris gradien fase"},
+    {"kunci": "fase_total", "besaran": "Total beda fase M2 sepanjang selat (deg)", "prediksi": "291-375", "asumsi": false,
+     "sumber_H3": "Turunan dari proposal: gradien 36-47 deg/100 km x L ~800 km"},
+    {"kunci": "pola_fase", "besaran": "Pola fase M2 sepanjang selat (hipotesis dua gelombang)", "prediksi": "naik ~170 deg di tengah, lalu turun lagi ke selatan", "asumsi": false,
+     "sumber_H3": "Proposal H3 Gambar 2 (panel fase, garis hipotesis)"},
+    {"kunci": "amp_m2", "besaran": "Pola amplitudo M2 sepanjang selat", "prediksi": "besar di ujung, minimum di zona tengah", "asumsi": false,
+     "sumber_H3": "Proposal H3 Gambar 2 (panel amplitudo)"},
+    {"kunci": "r", "besaran": "Rasio gelombang pantul r = |eta-|/|eta+|", "prediksi": "ujung <= 0.3; tengah mendekati 1", "asumsi": false,
+     "sumber_H3": "Proposal H3 tabel 5, baris rasio pantulan (H1)"},
+    {"kunci": "dphi", "besaran": "Beda fase elevasi-arus (deg)", "prediksi": "~0 di ujung; mendekati 90 di tengah", "asumsi": false,
+     "sumber_H3": "Proposal H3 hipotesis H2 (Gambar 2: puncak ~65 deg dengan redaman)"},
+    {"kunci": "R_km", "besaran": "Radius Rossby barotropik R = sqrt(gH)/f di 3-5 LU (km)", "prediksi": "1600-2600, jauh lebih besar dari lebar selat", "asumsi": false,
+     "sumber_H3": "Proposal H3 tabel 5, baris R"},
+    {"kunci": "S", "besaran": "Parameter Simpson-Hunter S = log10(h/U^3)", "prediksi": "selatan 1.4-1.8; utara ~3.5", "asumsi": false,
+     "sumber_H3": "Proposal H3 tabel 5, baris S"},
+    {"kunci": "H3_arus_front", "besaran": "Lokasi arus terkuat dan front h/U^3 (H3)", "prediksi": "arus terkuat di selatan; front di transisi tengah-utara", "asumsi": false,
+     "sumber_H3": "Proposal H3 hipotesis H3"},
+    {"kunci": "lambda_K1", "besaran": "Panjang gelombang K1 (km) dan pola K1", "prediksi": "~1700; pola K1 berbeda dari M2", "asumsi": false,
+     "sumber_H3": "Proposal H3 tabel 5, baris lambda K1"},
+    {"kunci": "setup", "besaran": "Setup monsun muka laut (cm)", "prediksi": "5-8", "asumsi": false,
+     "sumber_H3": "Proposal H3 tabel 5, baris setup monsun (0,05-0,08 m)"},
+    {"kunci": "H4", "besaran": "Dumai di zona gelombang berdiri (H4)", "prediksi": "ya", "asumsi": false,
+     "sumber_H3": "Proposal H3 hipotesis H4"}
   ]
 }
