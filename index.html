@@ -226,7 +226,7 @@
     <div class="pageHead">
       <div class="eyebrow">Evaluasi Hipotesis · H3</div>
       <h2>Prediksi H3 vs hasil data</h2>
-      <p class="sub">Status "sesuai" dihitung otomatis: hasil berada di dalam rentang prediksi H3. [A] = input asumsi.</p>
+      <p class="sub">Semua baris diambil dari proposal H3 yang dikunci (tabel Prediksi Kuantitatif, hipotesis H1–H4, dan Gambar 2); kolom "Penjelasan &amp; telusur H3" menunjukkan asal tiap baris. Status dihitung oleh <code>scripts/22_klaim.py</code>: angka di dalam rentang = sesuai; baris pola dan hipotesis memakai aturan yang tertulis di skrip. [A] = input asumsi di proposal.</p>
     </div>
     <div id="pvSummary" class="h8Metrics"></div>
     <div class="h8FilterBar">
@@ -418,8 +418,11 @@ const tex = (s, display = false) => { try { return window.katex ? katex.renderTo
 const renderMath = (el) => { try { if (window.renderMathInElement && el) renderMathInElement(el, { delimiters:[{left:"\\[", right:"\\]", display:true}, {left:"\\(", right:"\\)", display:false}], throwOnError:false }); } catch {} };
 // nama besaran dari CSV (teks ASCII) -> notasi matematika
 const degs = (t) => String(t).replace(/(\d) deg\b/g, "$1°").replace(/\bdphi\b/g, "Δφ");
-const TEX_MAP = { "sqrt(gH)":"\\sqrt{gH}", "r = |eta-|/|eta+|":"r = |\\eta_-|/|\\eta_+|", "L / lambda":"L/\\lambda", "lambda":"\\lambda" };
-const texLabel = (t) => String(t ?? "").replace(/sqrt\(gH\)|r = \|eta-\|\/\|eta\+\||L \/ lambda|\blambda\b|\(deg\)/g, m => m === "(deg)" ? "(°)" : tex(TEX_MAP[m]));
+const TEX_MAP = { "sqrt(gH)/f":"\\sqrt{gH}/f", "sqrt(gH)":"\\sqrt{gH}", "r = |eta-|/|eta+|":"r = |\\eta_-|/|\\eta_+|", "L / lambda":"L/\\lambda", "lambda":"\\lambda",
+  "S = log10(h/U^3)":"S = \\log_{10}(h/\\hat U^{3})", "h/U^3":"h/\\hat U^{3}" };
+const texLabel = (t) => String(t ?? "").replace(/S = log10\(h\/U\^3\)|h\/U\^3|sqrt\(gH\)\/f|sqrt\(gH\)|r = \|eta-\|\/\|eta\+\||L \/ lambda|\blambda\b|\((deg)(\/100 km)?\)|\b3-5 LU\b/g,
+  m => m.startsWith("(deg") ? m.replace("deg", "°") : m === "3-5 LU" ? "3–5° LU" : tex(TEX_MAP[m]));
+const predTxt = (t) => degs(com(String(t ?? "").replace(/<=/g, "≤").replace(/ deg\b/g, "°").replace(/eta\+-/g, "η±").replace(/h\/U3\b/g, "h/U³")));
 const unwrapTo = (g, ref) => g + 360 * Math.round((ref - g) / 360);
 const errBox = (id, e) => { const el = $(id); if (el) el.innerHTML = `<div class="err">Gagal memuat: ${e}. Buka lewat GitHub Pages atau server lokal (python -m http.server), bukan klik file langsung.</div>`; };
 const RAD = Math.PI/180, EPOCH = Date.UTC(1992,0,1), WIB = 7*3600e3;
@@ -1927,7 +1930,7 @@ async function main() {
   const renderPV = (filter = "all") => {
     const shown = filter === "all" ? pvRows : pvRows.filter(r => r._st[0] === filter);
     $("pv").innerHTML = `<table><thead><tr><th scope="col">Besaran</th><th scope="col">Prediksi H3</th><th scope="col">Hasil data</th><th scope="col">Selisih</th><th scope="col">Status</th><th scope="col">Penjelasan &amp; telusur H3</th></tr></thead><tbody>` +
-      shown.map(r => `<tr><td>${texLabel(com(r.besaran))}</td><td class="n">${com(r.prediksi_H3)}</td><td>${degs(com(r.hasil))}</td><td class="n">${degs(com(r.selisih || "–"))}</td><td><span class="chip ${r._st[0]}">${r._st[1]}</span></td><td>${degs(com(r.penjelasan || "–"))}<span class="h3Trace">${com(r.sumber_H3 || "")}</span></td></tr>`).join("") + "</tbody></table>";
+      shown.map(r => `<tr><td>${texLabel(com(r.besaran))}</td><td class="n" style="min-width:130px">${predTxt(r.prediksi_H3)}</td><td style="min-width:150px">${predTxt(r.hasil)}</td><td class="n" style="min-width:140px">${predTxt(r.selisih || "–")}</td><td style="min-width:150px;max-width:190px"><span class="chip ${r._st[0]}" style="white-space:normal;line-height:1.35;display:inline-block">${r._st[1]}</span></td><td>${predTxt(r.penjelasan || "–")}<span class="h3Trace">${com(r.sumber_H3 || "")}</span></td></tr>`).join("") + "</tbody></table>";
   };
   renderPV("all");
   $("pvFilter").onclick = e => {
